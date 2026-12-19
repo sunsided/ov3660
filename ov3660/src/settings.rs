@@ -231,7 +231,7 @@ const FORMAT_GRAYSCALE: &[(u16, u8)] = &[(0x501F, 0x00), (0x4300, 0x10)];
 /// YUV 4:2:2, Y U Y V.
 const FORMAT_YUV422: &[(u16, u8)] = &[(0x501F, 0x00), (0x4300, 0x30)];
 
-/// RGB565, blue first.
+/// RGB565, high byte first, red in the top bits.
 const FORMAT_RGB565: &[(u16, u8)] = &[(0x501F, 0x01), (0x4300, 0x61)];
 
 /// Returns the registers that select `format`.

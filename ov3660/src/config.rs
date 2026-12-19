@@ -16,10 +16,33 @@ pub enum PixelFormat {
     Yuv422,
     /// Luma only, one byte per pixel.
     Grayscale,
-    /// RGB565, two bytes per pixel, blue in the high bits.
+    /// RGB565, two bytes per pixel, high byte first: red in bits 15:11, green in 10:5,
+    /// blue in 4:0.
     Rgb565,
     /// Raw Bayer data from the sensor, one byte per pixel.
     Raw,
+}
+
+impl PixelFormat {
+    /// Every pixel format, JPEG first.
+    pub const ALL: [Self; 5] = [
+        Self::Jpeg,
+        Self::Yuv422,
+        Self::Grayscale,
+        Self::Rgb565,
+        Self::Raw,
+    ];
+
+    /// Returns the bytes per pixel on the DVP bus, or `None` for JPEG, whose image size
+    /// varies.
+    #[must_use]
+    pub const fn bytes_per_pixel(self) -> Option<u8> {
+        match self {
+            Self::Jpeg => None,
+            Self::Yuv422 | Self::Rgb565 => Some(2),
+            Self::Grayscale | Self::Raw => Some(1),
+        }
+    }
 }
 
 /// The sensor window an image size is cut from, by aspect ratio.

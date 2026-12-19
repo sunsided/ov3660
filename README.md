@@ -8,8 +8,8 @@
 > Platform-agnostic Rust support for the control bus of the OmniVision OV3660 image sensor.
 
 > **Status:** tested on the host against a behavioral model of the control bus, and on an
-> AI-Thinker ESP32-CAM: JPEG at VGA (`Config::default()`) streams with valid images. The other
-> pixel formats and frame sizes are not yet tested on hardware.
+> AI-Thinker ESP32-CAM: JPEG at several frame sizes and quantization values, and YUV422,
+> grayscale, RGB565 and raw Bayer at QQVGA against the color-bar test pattern.
 
 | Crate | Version | Description |
 |-------|---------|-------------|
