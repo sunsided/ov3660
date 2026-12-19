@@ -5,6 +5,12 @@ This project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.2.1](https://github.com/sunsided/ov3660/compare/ov3660-v0.2.0...ov3660-v0.2.1) - 2026-12-19
+
+### Changed
+
+- Make format switches leave the same state as init ([#7](https://github.com/sunsided/ov3660/pull/7))
+
 ### Fixed
 
 - `set_pixel_format` leaves the same registers as `init` with that format. RGB565 to raw
