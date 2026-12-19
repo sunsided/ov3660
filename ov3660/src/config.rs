@@ -254,9 +254,8 @@ impl Geometry {
     /// image fits, then the ISP scaler. The scaler works only on YUV, so raw data bypasses it,
     /// and the vendor plan would send the whole read-out line. Raw therefore reads the window
     /// at the largest subsampling of 1, 2 or 4 that still covers the image, and crops the
-    /// image from the center of that. Binning and subsampling keep the Bayer pattern. A
-    /// vertical flip at a subsampling of 1 or 4 starts the image on a green row; one row less
-    /// of offset keeps BGGR. At 2 the flip keeps BGGR. Both measured, not documented.
+    /// image from the center of that. Binning and subsampling keep the Bayer pattern; see
+    /// [`flip_row_shift`] for the vertical flip.
     pub(crate) fn plan(format: PixelFormat, size: FrameSize, orientation: Orientation) -> Self {
         let window = size.window();
         let (width, height) = size.dimensions();
@@ -277,7 +276,7 @@ impl Geometry {
                 offset: (
                     raw_offset(window.start.0, window.end.0, subsampling, width),
                     raw_offset(window.start.1, window.end.1, subsampling, height)
-                        .saturating_sub(u16::from(orientation.vflip && subsampling != 2)),
+                        .saturating_sub(flip_row_shift(orientation.vflip, subsampling)),
                 ),
                 subsampling,
                 scaling: false,
@@ -294,6 +293,13 @@ impl Geometry {
             },
         }
     }
+}
+
+/// Returns the rows by which a vertical flip must move the raw crop up to keep BGGR: 1 at a
+/// subsampling of 1 or 4, where the flipped image starts on a green row, else 0. Measured on
+/// an AI-Thinker ESP32-CAM; no datasheet documents it.
+const fn flip_row_shift(vflip: bool, subsampling: u8) -> u16 {
+    if vflip && subsampling != 2 { 1 } else { 0 }
 }
 
 /// Returns the even offset that centers `length` output pixels in the window from `start` to
