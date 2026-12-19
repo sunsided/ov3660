@@ -29,6 +29,7 @@ ov3660-registers.workspace = true
 [dev-dependencies]
 embassy-futures.workspace = true
 ov3660-sim.workspace = true
+proptest.workspace = true
 
 [package.metadata.docs.rs]
 all-features = true

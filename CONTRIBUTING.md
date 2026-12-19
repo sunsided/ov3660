@@ -15,6 +15,7 @@ what a change needs before a merge.
    - [cargo-deny](https://github.com/EmbarkStudios/cargo-deny) and
      [cargo-hack](https://github.com/taiki-e/cargo-hack);
    - [cargo-llvm-cov](https://github.com/taiki-e/cargo-llvm-cov) for coverage;
+   - [Kani](https://model-checking.github.io/kani/) for the proof harnesses (`task kani`);
    - [typos](https://github.com/crate-ci/typos);
    - [mermaid-cli](https://github.com/mermaid-js/mermaid-cli) if you change diagrams. If
      Chromium cannot start its sandbox, set `MMDC_NO_SANDBOX=1`;
@@ -29,6 +30,8 @@ what a change needs before a merge.
 | `task lint` | Runs clippy (pedantic), the separator ban, the README link check, typos, the mermaid check and the workflow lints |
 | `task fmt` | Formats the code |
 | `task doc` | Builds the docs with private items. It treats warnings as errors |
+| `task test:prop` | Runs the tests with 10,000 proptest cases instead of 256 |
+| `task kani` | Proves the Kani harnesses in `ov3660/src/config/proofs.rs` |
 | `task build:embedded` | Builds the `no_std` crates for Cortex-M0+, Cortex-M4F and RISC-V |
 | `task ci` | Runs all CI steps. Run it before you open a PR |
 | `task clean` | Removes the build output |
@@ -78,17 +81,37 @@ the branch name. Bot branches (`release/*`, `dependabot/*`) are the only excepti
 - A PR merges with a merge commit, or as a squash. A squash uses the PR title and
   description. Write both with care. GitHub deletes the head branch after the merge.
 - Keep PRs focused. CI must be green.
-- Write a changelog entry under `[Unreleased]` for every user-visible change; mark breaking
-  ones `[**breaking**]`. Do not bump versions by hand.
+- Do not bump versions or write changelog entries by hand. The release PR does both (see
+  Releases). Write each commit subject so that it reads well as a changelog line.
 
 ## Releases
 
 Versions follow [Semantic Versioning 2.0](https://semver.org/spec/v2.0.0.html), as Cargo
 implements it. In `0.x`, a minor bump is a breaking change.
 
-`ov3660-registers` and `ov3660` each have their own version. Release automation is not set
-up yet. Tags follow the convention of the driver family: `vX.Y.Z` for `ov3660`,
-`ov3660-registers-vX.Y.Z` for the register crate. `ov3660-sim` is never released.
+`ov3660-registers` and `ov3660` each have their own version and their own tag,
+`<crate>-vX.Y.Z`. `ov3660-sim` is never released.
+
+```mermaid
+flowchart LR
+    push[push to main] --> pr[release-plz<br/>updates the release/* PR]
+    pr -->|merge| tag[release-plz<br/>tags and GitHub Release]
+    tag --> pub[publish-crates-io.yml<br/>verify, then cargo publish]
+```
+
+1. Every push to `main` updates a release PR on a `release/*` branch. It bumps the version of
+   each changed crate and adds its changelog section.
+2. The bump comes from the commit subjects. `Break`, `Change`, `Rename`, `Replace`, `Remove`,
+   `Drop` or `Delete` at the start of the subject, or a `Breaking:` line in the body, gives a
+   minor bump in `0.x`. All other commits give a patch bump. `cargo-semver-checks` raises the
+   bump when the public API breaks.
+3. Review the changelog in the release PR and edit it there. Mark breaking entries
+   `[**breaking**]`.
+4. Merging the release PR tags each released crate and creates its GitHub Release. The tag
+   starts `publish-crates-io.yml`. It runs clippy and the tests on the tagged commit, then
+   publishes through crates.io trusted publishing in the `crates-io` environment.
+5. If a publish fails, the tag stays. Fix the cause and re-run the failed job. Do not delete
+   or move the tag.
 
 ## License
 

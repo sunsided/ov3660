@@ -330,6 +330,17 @@ impl Pll {
         }
     }
 
+    /// Returns `true` if every field fits its register field.
+    /// [`Ov3660::set_pll`](crate::Ov3660::set_pll) writes only such settings.
+    #[must_use]
+    pub(crate) const fn fits_registers(self) -> bool {
+        self.multiplier <= 31
+            && self.sys_divider <= 15
+            && self.pre_divider <= 3
+            && self.seld5 <= 3
+            && self.pclk_divider <= 31
+    }
+
     /// Returns the pixel clock in Hz for an `XCLK` of `xclk_hz`.
     #[must_use]
     #[expect(
@@ -384,9 +395,46 @@ impl Default for Config {
     }
 }
 
+/// Kani proof harnesses for the plans in this module; see `task kani`.
+#[cfg(kani)]
+mod proofs;
+
 #[cfg(test)]
 mod tests {
     use super::*;
+    use proptest::prelude::*;
+
+    /// Returns any PLL setting that fits its registers.
+    fn valid_pll() -> impl Strategy<Value = Pll> {
+        (0..=31_u8, 0..=15_u8, 0..=3_u8, 0..=3_u8, 0..=31_u8).prop_map(
+            |(multiplier, sys_divider, pre_divider, seld5, pclk_divider)| Pll {
+                multiplier,
+                sys_divider,
+                pre_divider,
+                seld5,
+                pclk_divider,
+            },
+        )
+    }
+
+    proptest! {
+        /// Checks that a faster `XCLK` never gives a slower pixel clock, and that the pixel
+        /// clock never exceeds the VCO bound `XCLK × multiplier`.
+        #[test]
+        fn pclk_grows_with_xclk_and_stays_below_the_vco(
+            pll in valid_pll(),
+            xclk in 6_000_000..=27_000_000_u32,
+            step in 0..=21_000_000_u32,
+        ) {
+            let faster = xclk.saturating_add(step).min(27_000_000);
+            prop_assert!(pll.pclk_hz(xclk) <= pll.pclk_hz(faster), "monotonic in XCLK");
+            prop_assert!(
+                u64::from(pll.pclk_hz(xclk))
+                    <= u64::from(xclk).saturating_mul(u64::from(pll.multiplier)),
+                "at most the VCO"
+            );
+        }
+    }
 
     #[test]
     fn vga_bins_and_scales_from_the_4x3_window() {

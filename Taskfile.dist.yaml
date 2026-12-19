@@ -59,6 +59,14 @@ tasks:
     cmds:
       - cargo test --workspace --all-features --doc
 
+  test:prop:
+    desc: Run the tests with a high proptest case count (PROPTEST_CASES, default 10000)
+    env:
+      PROPTEST_CASES: '{{.PROPTEST_CASES | default "10000"}}'
+    cmds:
+      # A nested `task` process inherits env; `task: test` would not.
+      - task test
+
   test:features:
     desc: Run the tests with default and without default features (blocking driver only)
     cmds:
@@ -183,6 +191,15 @@ tasks:
     cmds:
       - cargo semver-checks --workspace
 
+  kani:
+    desc: Prove the Kani harnesses of the driver (cfg(kani), see ov3660/src/config/proofs.rs)
+    preconditions:
+      - sh: command -v cargo-kani
+        msg: "cargo-kani not found - cargo install --locked kani-verifier && cargo kani setup"
+    dir: ov3660
+    cmds:
+      - cargo kani
+
   coverage:
     desc: Coverage report (lcov.info, gitignored; HTML with -- --html)
     preconditions:
@@ -206,6 +223,8 @@ tasks:
       - task: build:embedded
       - task: deny
       - task: msrv
+      - task: semver
+      - task: kani
 
   clean:
     desc: Remove build output

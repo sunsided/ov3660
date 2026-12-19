@@ -225,9 +225,7 @@ macro_rules! define_driver {
             /// Returns [`Error::InvalidConfig`] if a field is wider than its register field,
             /// and [`Error::Bus`] if a transfer fails.
             pub $($async)? fn set_pll(&mut self, pll: Pll) -> Result<(), Error<I::Error>> {
-                if pll.multiplier > 31 || pll.sys_divider > 15 || pll.pre_divider > 3
-                    || pll.seld5 > 3 || pll.pclk_divider > 31
-                {
+                if !pll.fits_registers() {
                     return Err(Error::InvalidConfig);
                 }
 
