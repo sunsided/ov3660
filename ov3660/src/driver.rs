@@ -16,11 +16,15 @@ macro_rules! define_driver {
         [$($await:tt)*]
     ) => {
         use $crate::config::{Config, FrameSize, ImageOptions, Orientation, PixelFormat, Pll};
+        use $crate::controls::{
+            self, AeTargets, CorrectionBlocks, MAX_GAIN, SpecialEffect, WhiteBalancePreset,
+        };
         use $crate::{Error, RESET_MS, SETTLE_MS, settings};
         use ov3660_registers::{
-            AecPkManual, ChipIdHigh, ChipIdLow, CompressionCtrl07, DEFAULT_DEVICE_ADDRESS, IspControl01,
-            OV3660_CHIP_ID, PclkRatio, PllCtrl0, PllCtrl1, PllCtrl2, PllCtrl3, PreIspTest,
-            Register, SystemCtrl0, VfifoCtrl0c, WritableRegister, XIncrement, YIncrement, window,
+            AecCtrl00, AecPkManual, AwbCtrl83, AwbManual, ChipIdHigh, ChipIdLow, CompressionCtrl07,
+            DEFAULT_DEVICE_ADDRESS, IspControl00, IspControl01, OV3660_CHIP_ID, PclkRatio, PllCtrl0,
+            PllCtrl1, PllCtrl2, PllCtrl3, PreIspTest, Register, SdeCtrl8, SharpenDenoiseCtrl,
+            SystemCtrl0, VfifoCtrl0c, WritableRegister, XIncrement, YIncrement, control, window,
         };
 
         #[doc = $doc]
@@ -218,6 +222,222 @@ macro_rules! define_driver {
                 self.modify::<IspControl01>(|r| r.with_awb(enable)) $($await)*
             }
 
+            /// Sets the target of the automatic exposure, from -5 (dark) to 5 (bright). The
+            /// vendor defaults are darker than level 0.
+            ///
+            /// # Errors
+            ///
+            /// Returns [`Error::InvalidConfig`] for a level out of range, before any write,
+            /// and [`Error::Bus`] if a transfer fails.
+            pub $($async)? fn set_ae_level(&mut self, level: i8) -> Result<(), Error<I::Error>> {
+                let targets = AeTargets::for_level(level).ok_or(Error::InvalidConfig)?;
+                self.write_register(control::AE_STABLE_HIGH, targets.stable_high) $($await)* ?;
+                self.write_register(control::AE_STABLE_LOW, targets.stable_low) $($await)* ?;
+                self.write_register(control::AE_UNSTABLE_HIGH, targets.stable_high) $($await)* ?;
+                self.write_register(control::AE_UNSTABLE_LOW, targets.stable_low) $($await)* ?;
+                self.write_register(control::AE_FAST_HIGH, targets.fast_high) $($await)* ?;
+                self.write_register(control::AE_FAST_LOW, targets.fast_low) $($await)*
+            }
+
+            /// Sets the exposure in lines. It applies only while automatic exposure is off:
+            /// see [`set_auto_exposure`](Self::set_auto_exposure).
+            ///
+            /// # Errors
+            ///
+            /// Returns [`Error::InvalidConfig`] if `lines` is more than the frame length in
+            /// `Y_TOTAL_SIZE`, which the driver reads first. Returns [`Error::Bus`] if a
+            /// transfer fails.
+            pub $($async)? fn set_manual_exposure(&mut self, lines: u16) -> Result<(), Error<I::Error>> {
+                let frame_length = self.read_wide(window::y(window::TOTAL_SIZE)) $($await)* ?;
+                if lines > frame_length {
+                    return Err(Error::InvalidConfig);
+                }
+
+                let [high, middle, low] = controls::exposure_bytes(lines);
+                self.write_register(control::EXPOSURE, high) $($await)* ?;
+                self.write_register(control::EXPOSURE.wrapping_add(1), middle) $($await)* ?;
+                self.write_register(control::EXPOSURE.wrapping_add(2), low) $($await)*
+            }
+
+            /// Sets the gain in 1/16 steps, up to [`MAX_GAIN`]: 16 is one time. It applies
+            /// only while automatic gain is off: see [`set_auto_gain`](Self::set_auto_gain).
+            ///
+            /// # Errors
+            ///
+            /// Returns [`Error::InvalidConfig`] above [`MAX_GAIN`], before any write, and
+            /// [`Error::Bus`] if a transfer fails.
+            pub $($async)? fn set_manual_gain(&mut self, sixteenths: u16) -> Result<(), Error<I::Error>> {
+                if sixteenths > MAX_GAIN {
+                    return Err(Error::InvalidConfig);
+                }
+
+                self.write_wide(control::GAIN, sixteenths) $($await)*
+            }
+
+            /// Sets the largest gain of the automatic gain control in 1/16 steps, up to
+            /// [`MAX_GAIN`]. The vendor defaults set 248, 15.5 times.
+            ///
+            /// # Errors
+            ///
+            /// Returns [`Error::InvalidConfig`] above [`MAX_GAIN`], before any write, and
+            /// [`Error::Bus`] if a transfer fails.
+            pub $($async)? fn set_gain_ceiling(&mut self, sixteenths: u16) -> Result<(), Error<I::Error>> {
+                if sixteenths > MAX_GAIN {
+                    return Err(Error::InvalidConfig);
+                }
+
+                self.write_wide(control::GAIN_CEILING, sixteenths) $($await)*
+            }
+
+            /// Turns night mode on or off: the exposure can grow past one frame, which lowers
+            /// the frame rate in dark scenes.
+            ///
+            /// # Errors
+            ///
+            /// Returns [`Error::Bus`] if a transfer fails.
+            pub $($async)? fn set_night_mode(&mut self, enable: bool) -> Result<(), Error<I::Error>> {
+                self.modify::<AecCtrl00>(|r| r.with_night_mode(enable)) $($await)*
+            }
+
+            /// Selects fixed white balance gains, or the automatic gains again.
+            ///
+            /// # Errors
+            ///
+            /// Returns [`Error::Bus`] if a transfer fails.
+            pub $($async)? fn set_white_balance_preset(&mut self, preset: WhiteBalancePreset) -> Result<(), Error<I::Error>> {
+                let gains = preset.gains();
+                self.write(AwbManual::new().with_manual_gains(gains.is_some())) $($await)* ?;
+                if let Some([red, green, blue]) = gains {
+                    self.write_wide(control::AWB_GAIN_RED, red) $($await)* ?;
+                    self.write_wide(control::AWB_GAIN_GREEN, green) $($await)* ?;
+                    self.write_wide(control::AWB_GAIN_BLUE, blue) $($await)* ?;
+                }
+
+                Ok(())
+            }
+
+            /// Selects the advanced white balance algorithm, the vendor default, or the simple
+            /// one.
+            ///
+            /// # Errors
+            ///
+            /// Returns [`Error::Bus`] if a transfer fails.
+            pub $($async)? fn set_advanced_awb(&mut self, enable: bool) -> Result<(), Error<I::Error>> {
+                self.modify::<AwbCtrl83>(|r| r.with_simple(!enable)) $($await)*
+            }
+
+            /// Turns the correction blocks of the image signal processor on or off.
+            ///
+            /// # Errors
+            ///
+            /// Returns [`Error::Bus`] if a transfer fails.
+            pub $($async)? fn set_correction_blocks(&mut self, blocks: CorrectionBlocks) -> Result<(), Error<I::Error>> {
+                self.modify::<IspControl00>(|r| {
+                    r.with_lenc(blocks.lens_correction)
+                        .with_raw_gamma(blocks.raw_gamma)
+                        .with_bpc(blocks.black_pixels)
+                        .with_wpc(blocks.white_pixels)
+                }) $($await)*
+            }
+
+            /// Sets the brightness, from -3 to 3. Level 0 is the vendor default.
+            ///
+            /// # Errors
+            ///
+            /// Returns [`Error::InvalidConfig`] for a level out of range, before any write,
+            /// and [`Error::Bus`] if a transfer fails.
+            pub $($async)? fn set_brightness(&mut self, level: i8) -> Result<(), Error<I::Error>> {
+                let (offset, negative) = controls::brightness(level).ok_or(Error::InvalidConfig)?;
+                self.write_register(control::BRIGHTNESS, offset) $($await)* ?;
+                self.modify::<SdeCtrl8>(|r| r.with_brightness_negative(negative)) $($await)*
+            }
+
+            /// Sets the contrast, from -3 to 3.
+            ///
+            /// # Errors
+            ///
+            /// Returns [`Error::InvalidConfig`] for a level out of range, before any write,
+            /// and [`Error::Bus`] if a transfer fails.
+            pub $($async)? fn set_contrast(&mut self, level: i8) -> Result<(), Error<I::Error>> {
+                let gain = controls::contrast(level).ok_or(Error::InvalidConfig)?;
+                self.write_register(control::CONTRAST, gain) $($await)*
+            }
+
+            /// Sets the color saturation, from -4 to 4. Level 0 is the vendor default.
+            ///
+            /// # Errors
+            ///
+            /// Returns [`Error::InvalidConfig`] for a level out of range, before any write,
+            /// and [`Error::Bus`] if a transfer fails.
+            pub $($async)? fn set_saturation(&mut self, level: i8) -> Result<(), Error<I::Error>> {
+                let matrix = controls::saturation(level).ok_or(Error::InvalidConfig)?;
+                let mut address = control::COLOR_MATRIX;
+                for &value in matrix {
+                    self.write_register(address, value) $($await)* ?;
+                    address = address.wrapping_add(1);
+                }
+
+                Ok(())
+            }
+
+            /// Sets a manual sharpening level, from -3 to 3. This turns automatic sharpening
+            /// off.
+            ///
+            /// # Errors
+            ///
+            /// Returns [`Error::InvalidConfig`] for a level out of range, before any write,
+            /// and [`Error::Bus`] if a transfer fails.
+            pub $($async)? fn set_sharpness(&mut self, level: i8) -> Result<(), Error<I::Error>> {
+                let offset = controls::sharpness(level).ok_or(Error::InvalidConfig)?;
+                self.modify::<SharpenDenoiseCtrl>(|r| r.with_sharpen_auto(false)) $($await)* ?;
+                self.write_table(&[
+                    (control::SHARPEN, 0x10),
+                    (control::SHARPEN.wrapping_add(1), 0x10),
+                    (control::SHARPEN.wrapping_add(2), offset.saturating_add(1)),
+                    (control::SHARPEN.wrapping_add(3), offset),
+                    (control::SHARPEN.wrapping_add(9), 0x10),
+                    (control::SHARPEN.wrapping_add(10), 0x10),
+                    (control::SHARPEN.wrapping_add(11), 0x04),
+                    (control::SHARPEN.wrapping_add(12), 0x06),
+                ]) $($await)*
+            }
+
+            /// Sets the denoise level, from 0 to 8. Levels 1 to 8 select a manual level.
+            /// Level 0 clears the manual denoise bit, as the vendor driver does.
+            ///
+            /// # Errors
+            ///
+            /// Returns [`Error::InvalidConfig`] above 8, before any write, and
+            /// [`Error::Bus`] if a transfer fails.
+            pub $($async)? fn set_denoise(&mut self, level: u8) -> Result<(), Error<I::Error>> {
+                if level > controls::MAX_DENOISE {
+                    return Err(Error::InvalidConfig);
+                }
+
+                let value = controls::denoise(level);
+                self.modify::<SharpenDenoiseCtrl>(|r| r.with_denoise_manual(value.is_some())) $($await)* ?;
+                if let Some(value) = value {
+                    self.write_register(control::DENOISE, value) $($await)* ?;
+                }
+
+                Ok(())
+            }
+
+            /// Selects a special digital effect.
+            ///
+            /// # Errors
+            ///
+            /// Returns [`Error::Bus`] if a transfer fails.
+            pub $($async)? fn set_special_effect(&mut self, effect: SpecialEffect) -> Result<(), Error<I::Error>> {
+                let [sde0, sde3, sde4, isp3] = effect.registers();
+                self.write_table(&[
+                    (control::SDE_CTRL0, sde0),
+                    (control::SDE_CTRL3, sde3),
+                    (control::SDE_CTRL4, sde4),
+                    (control::ISP_CONTROL_03, isp3),
+                ]) $($await)*
+            }
+
             /// Programs the system PLL and the pixel clock divider.
             ///
             /// # Errors
@@ -309,6 +529,13 @@ macro_rules! define_driver {
             $($async)? fn write_pair(&mut self, x_address: u16, (x, y): (u16, u16)) -> Result<(), Error<I::Error>> {
                 self.write_wide(x_address, x) $($await)* ?;
                 self.write_wide(window::y(x_address), y) $($await)*
+            }
+
+            /// Reads a 16-bit value from two consecutive registers, high byte first.
+            $($async)? fn read_wide(&mut self, address: u16) -> Result<u16, Error<I::Error>> {
+                let high = self.read_register(address) $($await)* ?;
+                let low = self.read_register(address.wrapping_add(1)) $($await)* ?;
+                Ok(u16::from_be_bytes([high, low]))
             }
 
             /// Writes a 16-bit value to two consecutive registers, high byte first.

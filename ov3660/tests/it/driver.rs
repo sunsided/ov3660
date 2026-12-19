@@ -5,7 +5,9 @@
 //! awaits the call in the async variant.
 
 use core::cell::RefCell;
-use ov3660::{Config, Error, FrameSize, Pll};
+use ov3660::{
+    Config, CorrectionBlocks, Error, FrameSize, MAX_GAIN, Pll, SpecialEffect, WhiteBalancePreset,
+};
 use ov3660_sim::{FakeDelay, FakeI2c, Ov3660Model};
 
 /// `SYSTEM_CTRL0` with the software reset bit set, the first write of `init`.
@@ -16,6 +18,17 @@ const FIRST_DEFAULTS: [(u16, u8); 3] = [(0x3103, 0x13), (0x3008, 0x42), (0x3017,
 
 /// `PRE_ISP_TEST_SETTING_1`: bit 7 enables the color bars, bit 6 lets them roll.
 const PRE_ISP_TEST: u16 = 0x503D;
+
+/// Returns the values of `N` consecutive registers from `first`.
+fn registers<const N: usize>(model: &RefCell<Ov3660Model>, first: u16) -> [u8; N] {
+    let model = model.borrow();
+    let mut address = first;
+    [(); N].map(|()| {
+        let value = model.register(address);
+        address = address.wrapping_add(1);
+        value
+    })
+}
 
 /// Returns a model and a driver on it.
 macro_rules! camera {
@@ -179,5 +192,151 @@ driver_tests! {
         let mut camera = Driver::with_address(FakeI2c::new(&model), 0x3D);
 
         assert!(matches!(aw!(camera.chip_id()), Err(Error::Bus(_))));
+    }
+
+    /// Checks that every control rejects a value out of range without a bus write.
+    out_of_range_controls_write_nothing {
+        camera!(model, camera);
+
+        assert_eq!(aw!(camera.set_ae_level(6)), Err(Error::InvalidConfig));
+        assert_eq!(aw!(camera.set_ae_level(-6)), Err(Error::InvalidConfig));
+        assert_eq!(aw!(camera.set_manual_exposure(1)), Err(Error::InvalidConfig));
+        assert_eq!(aw!(camera.set_manual_gain(MAX_GAIN + 1)), Err(Error::InvalidConfig));
+        assert_eq!(aw!(camera.set_gain_ceiling(MAX_GAIN + 1)), Err(Error::InvalidConfig));
+        assert_eq!(aw!(camera.set_brightness(4)), Err(Error::InvalidConfig));
+        assert_eq!(aw!(camera.set_contrast(-4)), Err(Error::InvalidConfig));
+        assert_eq!(aw!(camera.set_saturation(5)), Err(Error::InvalidConfig));
+        assert_eq!(aw!(camera.set_sharpness(4)), Err(Error::InvalidConfig));
+        assert_eq!(aw!(camera.set_denoise(9)), Err(Error::InvalidConfig));
+        assert_eq!(model.borrow().writes(), [], "no control wrote a register");
+    }
+
+    /// Checks that AE level 0 writes the vendor targets to all six AEC registers.
+    ae_level_writes_the_vendor_targets {
+        camera!(model, camera);
+
+        aw!(camera.set_ae_level(0)).unwrap();
+
+        let model = model.borrow();
+        let values = [0x3A0F, 0x3A10, 0x3A1B, 0x3A1E, 0x3A11, 0x3A1F].map(|r| model.register(r));
+        assert_eq!(values, [0x3B, 0x32, 0x3B, 0x32, 0x76, 0x19]);
+    }
+
+    /// Checks that the manual exposure takes lines with 4 fractional bits, up to the frame
+    /// length of 783 lines at VGA with binning.
+    manual_exposure_is_limited_by_the_frame_length {
+        camera!(model, camera);
+        aw!(camera.init(&Config::default(), &mut FakeDelay::new(&model))).unwrap();
+
+        aw!(camera.set_manual_exposure(0x0123)).unwrap();
+        assert_eq!(registers::<3>(&model, 0x3500), [0x00, 0x12, 0x30], "0x01230");
+
+        aw!(camera.set_manual_exposure(783)).unwrap();
+        let writes = model.borrow().writes().len();
+        assert_eq!(aw!(camera.set_manual_exposure(784)), Err(Error::InvalidConfig));
+        assert_eq!(model.borrow().writes().len(), writes, "no write above the frame length");
+    }
+
+    /// Checks that the manual gain and the gain ceiling take 10-bit values in 1/16 steps.
+    gains_take_sixteenths {
+        camera!(model, camera);
+
+        aw!(camera.set_manual_gain(MAX_GAIN)).unwrap();
+        aw!(camera.set_gain_ceiling(0xF8)).unwrap();
+
+        assert_eq!(registers::<2>(&model, 0x350A), [0x03, 0xFF], "63.9375 times");
+        assert_eq!(registers::<2>(&model, 0x3A18), [0x00, 0xF8], "15.5 times");
+    }
+
+    /// Checks that night mode and the AWB algorithm change only their own bits.
+    night_mode_and_awb_algorithm_toggle_their_bits {
+        camera!(model, camera);
+        model.borrow_mut().set_register(0x3A00, 0x3A);
+        model.borrow_mut().set_register(0x5183, 0x14);
+
+        aw!(camera.set_night_mode(true)).unwrap();
+        aw!(camera.set_advanced_awb(false)).unwrap();
+
+        assert_eq!(model.borrow().register(0x3A00), 0x3E, "bit 2 set");
+        assert_eq!(model.borrow().register(0x5183), 0x94, "simple algorithm");
+    }
+
+    /// Checks that a white balance preset writes its gains, and that Auto clears the switch.
+    white_balance_preset_writes_fixed_gains {
+        camera!(model, camera);
+
+        aw!(camera.set_white_balance_preset(WhiteBalancePreset::Sunny)).unwrap();
+        assert_eq!(model.borrow().register(0x3406), 0x01, "manual gains");
+        assert_eq!(registers::<6>(&model, 0x3400), [0x05, 0xE0, 0x04, 0x10, 0x05, 0x40]);
+
+        aw!(camera.set_white_balance_preset(WhiteBalancePreset::Auto)).unwrap();
+        assert_eq!(model.borrow().register(0x3406), 0x00, "automatic gains");
+    }
+
+    /// Checks that the correction blocks keep the reserved bit of `ISP_CONTROL_00`.
+    correction_blocks_keep_the_reserved_bit {
+        camera!(model, camera);
+        model.borrow_mut().set_register(0x5000, 0xA7);
+
+        let off = CorrectionBlocks {
+            lens_correction: false,
+            raw_gamma: false,
+            black_pixels: false,
+            white_pixels: false,
+        };
+        aw!(camera.set_correction_blocks(off)).unwrap();
+        assert_eq!(model.borrow().register(0x5000), 0x01, "only the reserved bit");
+
+        aw!(camera.set_correction_blocks(CorrectionBlocks::default())).unwrap();
+        assert_eq!(model.borrow().register(0x5000), 0xA7, "the vendor default");
+    }
+
+    /// Checks that brightness writes the offset and its sign, and contrast its gain.
+    brightness_and_contrast_write_offset_sign_and_gain {
+        camera!(model, camera);
+
+        aw!(camera.set_brightness(-2)).unwrap();
+        assert_eq!(registers::<2>(&model, 0x5587), [0x20, 0x08], "subtract 0x20");
+        aw!(camera.set_brightness(2)).unwrap();
+        assert_eq!(registers::<2>(&model, 0x5587), [0x20, 0x00], "add 0x20");
+
+        aw!(camera.set_contrast(3)).unwrap();
+        assert_eq!(model.borrow().register(0x5586), 56, "(3 + 4) × 8");
+    }
+
+    /// Checks that saturation writes the whole color matrix of its level.
+    saturation_writes_the_color_matrix {
+        camera!(model, camera);
+
+        aw!(camera.set_saturation(-4)).unwrap();
+
+        let matrix = [0x1D, 0x60, 0x03, 0x07, 0x48, 0x4F, 0x4B, 0x40, 0x0B, 0x01, 0x98];
+        assert_eq!(registers::<11>(&model, 0x5381), matrix);
+    }
+
+    /// Checks that sharpness turns automatic sharpening off, and denoise sets the manual bit.
+    sharpness_and_denoise_share_their_mode_register {
+        camera!(model, camera);
+        model.borrow_mut().set_register(0x5308, 0x40);
+
+        aw!(camera.set_sharpness(-3)).unwrap();
+        aw!(camera.set_denoise(3)).unwrap();
+        assert_eq!(registers::<2>(&model, 0x5302), [0x01, 0x00], "offsets for level -3");
+        assert_eq!(model.borrow().register(0x5306), 8, "(3 - 1) × 4");
+        assert_eq!(model.borrow().register(0x5308), 0x10, "manual sharpening and denoise");
+
+        aw!(camera.set_denoise(0)).unwrap();
+        assert_eq!(model.borrow().register(0x5308), 0x00, "manual denoise bit cleared");
+    }
+
+    /// Checks that a special effect writes its four registers.
+    special_effect_writes_its_registers {
+        camera!(model, camera);
+
+        aw!(camera.set_special_effect(SpecialEffect::Sepia)).unwrap();
+
+        let model = model.borrow();
+        let values = [0x5580, 0x5583, 0x5584, 0x5003].map(|r| model.register(r));
+        assert_eq!(values, [0x1E, 0x40, 0xA0, 0x08]);
     }
 }

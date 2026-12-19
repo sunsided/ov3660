@@ -2,9 +2,9 @@
 //!
 //! A `no_std` driver for the OmniVision OV3660 3-megapixel image sensor, built on
 //! [`embedded-hal`] 1.0. It talks to the camera control bus (SCCB, an I²C variant) only:
-//! identity, reset, output format, frame size, clocks, JPEG quality, orientation and the
-//! test pattern. Enable the `async` feature for the same driver on [`embedded-hal-async`]
-//! in [`asynch`].
+//! identity, reset, output format, frame size, clocks, JPEG quality, orientation, the test
+//! pattern, and the exposure, color and detail controls. Enable the `async` feature for the
+//! same driver on [`embedded-hal-async`] in [`asynch`].
 //!
 //! The image itself leaves the sensor on the parallel DVP bus: eight data lines plus
 //! `PCLK`, `HREF` and `VSYNC`. Capturing it needs a camera peripheral and DMA of the host,
@@ -54,6 +54,7 @@
 #![cfg_attr(docsrs, feature(doc_cfg))]
 
 mod config;
+mod controls;
 mod driver;
 mod error;
 mod settings;
@@ -70,6 +71,7 @@ mod blocking;
 
 pub use blocking::Ov3660;
 pub use config::{Config, FrameSize, Orientation, PixelFormat, Pll, Window};
+pub use controls::{CorrectionBlocks, MAX_GAIN, SpecialEffect, WhiteBalancePreset};
 pub use error::Error;
 pub use ov3660_registers as registers;
 
