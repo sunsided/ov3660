@@ -5,6 +5,12 @@ This project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.2.2](https://github.com/sunsided/ov3660/compare/ov3660-v0.2.1...ov3660-v0.2.2) - 2026-12-19
+
+### Changed
+
+- Make raw output a real Bayer mosaic ([#9](https://github.com/sunsided/ov3660/pull/9))
+
 ## [0.2.1](https://github.com/sunsided/ov3660/compare/ov3660-v0.2.0...ov3660-v0.2.1) - 2026-12-19
 
 ### Changed
