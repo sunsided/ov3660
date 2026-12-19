@@ -149,12 +149,15 @@ driver_tests! {
         assert_eq!(model.borrow().writes(), [], "rejected before the reset");
     }
 
-    /// Checks that a PLL field wider than its register field is rejected without a write.
+    /// Checks that a PLL field wider than its register field, or a pixel clock divider of 0,
+    /// is rejected without a write.
     set_pll_rejects_a_wide_field {
         camera!(model, camera);
-        let pll = Pll { multiplier: 32, ..Pll::JPEG_20MHZ };
+        let wide = Pll { multiplier: 32, ..Pll::JPEG_20MHZ };
+        let zero = Pll { pclk_divider: 0, ..Pll::JPEG_20MHZ };
 
-        assert_eq!(aw!(camera.set_pll(pll)), Err(Error::InvalidConfig));
+        assert_eq!(aw!(camera.set_pll(wide)), Err(Error::InvalidConfig));
+        assert_eq!(aw!(camera.set_pll(zero)), Err(Error::InvalidConfig));
         assert_eq!(model.borrow().writes(), []);
     }
 

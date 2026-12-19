@@ -5,6 +5,12 @@ This project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+
+- `set_pixel_format` leaves the same registers as `init` with that format. RGB565 to raw
+  kept the RGB path of the format mux, and leaving JPEG kept the JPEG clock and FIFO settings.
+- `set_pll` rejects a pixel clock divider of 0, as the `Pll` documentation states.
+
 ## [0.2.0](https://github.com/sunsided/ov3660/compare/ov3660-v0.1.0...ov3660-v0.2.0) - 2026-12-19
 
 ### Added
