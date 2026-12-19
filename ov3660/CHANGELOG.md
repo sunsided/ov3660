@@ -7,8 +7,8 @@ This project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
-- **Breaking:** `Ov3660` holds the bus directly. `Interface` and `I2cInterface` are gone.
-- **Breaking:** `registers::OutputFormat::Other` carries its value; see the `ov3660-registers`
+- [**breaking**] `Ov3660` holds the bus directly. `Interface` and `I2cInterface` are gone.
+- [**breaking**] `registers::OutputFormat::Other` carries its value; see the `ov3660-registers`
   changelog.
 
 ### Fixed

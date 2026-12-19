@@ -7,7 +7,7 @@ This project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
-- **Breaking:** `OutputFormat::Other` keeps the value it was read from, so a read and write of
+- [**breaking**] `OutputFormat::Other` keeps the value it was read from, so a read and write of
   `FormatMux` no longer turns 2 to 6 into 7.
 
 ## [0.1.0] - 2026-12-19
