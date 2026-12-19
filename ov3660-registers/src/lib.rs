@@ -133,6 +133,7 @@ macro_rules! byte_register {
 }
 
 mod clock;
+pub mod control;
 mod format;
 mod isp;
 mod system;
@@ -141,7 +142,10 @@ pub mod window;
 
 pub use clock::{PclkRatio, PllCtrl0, PllCtrl1, PllCtrl2, PllCtrl3, VfifoCtrl0c};
 pub use format::{CompressionCtrl07, FormatCtrl00, FormatMux, OutputFormat};
-pub use isp::{AecPkManual, IspControl01, PreIspTest};
+pub use isp::{
+    AecCtrl00, AecPkManual, AwbCtrl83, AwbManual, IspControl00, IspControl01, PreIspTest, SdeCtrl8,
+    SharpenDenoiseCtrl,
+};
 pub use system::{ChipIdHigh, ChipIdLow, ClockPolarity, SystemCtrl0};
 pub use timing::{TimingTc20, TimingTc21, XIncrement, YIncrement};
 
