@@ -5,6 +5,14 @@ This project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.2.0](https://github.com/sunsided/ov3660/compare/ov3660-registers-v0.1.0...ov3660-registers-v0.2.0) - 2026-12-19
+
+### Added
+
+- Registers of the exposure, color and correction controls: `IspControl00`, `AecCtrl00`,
+  `AwbManual`, `AwbCtrl83`, `SdeCtrl8` and `SharpenDenoiseCtrl`, and the `control` module
+  with the addresses of the value registers.
+
 ### Fixed
 
 - [**breaking**] `OutputFormat::Other` keeps the value it was read from, so a read and write of

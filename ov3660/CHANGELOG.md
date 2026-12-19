@@ -5,11 +5,24 @@ This project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.2.0](https://github.com/sunsided/ov3660/compare/ov3660-v0.1.0...ov3660-v0.2.0) - 2026-12-19
+
+### Added
+
+- Exposure controls: `set_ae_level`, `set_manual_exposure`, `set_manual_gain`,
+  `set_gain_ceiling` and `set_night_mode`.
+- Color controls: `set_white_balance_preset`, `set_advanced_awb`, `set_brightness`,
+  `set_contrast`, `set_saturation` and `set_special_effect`.
+- Detail controls: `set_sharpness`, `set_denoise` and `set_correction_blocks`.
+- The types `SpecialEffect`, `WhiteBalancePreset` and `CorrectionBlocks`, and the constant
+  `MAX_GAIN`.
+
 ### Changed
 
 - [**breaking**] `Ov3660` holds the bus directly. `Interface` and `I2cInterface` are gone.
 - [**breaking**] `registers::OutputFormat::Other` carries its value; see the `ov3660-registers`
   changelog.
+- `Error::InvalidConfig` also reports a control value out of range.
 
 ### Fixed
 
