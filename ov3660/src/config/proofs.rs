@@ -84,16 +84,17 @@ fn frame_size_fits_its_window() {
     }
 }
 
-/// Checks that the image options agree on binning in every register, and that flip and
-/// mirror always set both of their bits together.
+/// Checks that the image options agree on binning in every register, that flip, mirror and
+/// JPEG follow their inputs, and that flip and mirror always set both of their bits together.
 #[kani::proof]
 fn image_options_are_consistent() {
+    let jpeg: bool = kani::any();
     let binning: bool = kani::any();
     let orientation = Orientation {
         hmirror: kani::any(),
         vflip: kani::any(),
     };
-    let options = ImageOptions::plan(kani::any(), binning, orientation);
+    let options = ImageOptions::plan(jpeg, binning, orientation);
 
     assert_eq!(options.tc20.vertical_binning(), binning, "vertical binning");
     assert_eq!(options.tc20.no_binning(), !binning, "the no-binning bit");
@@ -110,6 +111,17 @@ fn image_options_are_consistent() {
         matches!(options.tc21.hmirror(), 0 | 0b11),
         "both mirror bits change together"
     );
+    assert_eq!(
+        options.tc20.vflip() != 0,
+        orientation.vflip,
+        "the flip bits follow the orientation"
+    );
+    assert_eq!(
+        options.tc21.hmirror() != 0,
+        orientation.hmirror,
+        "the mirror bits follow the orientation"
+    );
+    assert_eq!(options.tc21.jpeg(), jpeg, "the JPEG bit follows the format");
     assert!(
         matches!(options.r4514, 0x88 | 0xAA | 0xBB),
         "0x4514 holds a vendor value"
