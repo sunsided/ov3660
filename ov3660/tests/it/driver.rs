@@ -6,7 +6,8 @@
 
 use core::cell::RefCell;
 use ov3660::{
-    Config, CorrectionBlocks, Error, FrameSize, MAX_GAIN, Pll, SpecialEffect, WhiteBalancePreset,
+    Config, CorrectionBlocks, Error, FrameSize, MAX_GAIN, Orientation, PixelFormat, Pll,
+    SpecialEffect, WhiteBalancePreset,
 };
 use ov3660_sim::{FakeDelay, FakeI2c, Ov3660Model};
 
@@ -127,6 +128,24 @@ driver_tests! {
         let size = [0x3808, 0x3809, 0x380A, 0x380B].map(|register| model.register(register));
         assert_eq!(size, [0x01, 0x40, 0x00, 0xF0], "320 × 240");
         assert_eq!(camera.config().frame_size, FrameSize::Qvga);
+    }
+
+    /// Checks that raw QVGA uses the ISP raw path without the scaler, reads every fourth
+    /// pixel pair, and crops the image from the center; a flip moves the crop by one row,
+    /// which keeps BGGR.
+    raw_reads_a_quarter_and_crops_the_center {
+        camera!(model, camera);
+        let config = Config { format: PixelFormat::Raw, frame_size: FrameSize::Qvga, ..Config::default() };
+        aw!(camera.init(&config, &mut FakeDelay::new(&model))).unwrap();
+
+        assert_eq!(registers::<1>(&model, 0x501F), [0x03], "ISP raw");
+        assert_eq!(registers::<1>(&model, 0x5001)[0] & 0x20, 0, "no scaler");
+        assert_eq!(registers::<2>(&model, 0x3814), [0x71, 0x71], "every fourth pair");
+        assert_eq!(registers::<4>(&model, 0x3808), [0x01, 0x40, 0x00, 0xF0], "320 × 240");
+        assert_eq!(registers::<4>(&model, 0x3810), [0, 100, 0, 72], "center of 520 × 387");
+
+        aw!(camera.set_orientation(Orientation { hmirror: false, vflip: true })).unwrap();
+        assert_eq!(registers::<4>(&model, 0x3810), [0, 100, 0, 71], "one row up");
     }
 
     /// Checks that a JPEG quality above 63 is rejected without a write.

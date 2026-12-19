@@ -5,7 +5,7 @@ use bitfield_struct::bitfield;
 byte_register!(
     /// `FORMAT_CONTROL_00` (0x4300): the byte order of the output format that
     /// [`FormatMux`] selects. 0x30 is YUYV, 0x10 is Y8 (grayscale), 0x61 is RGB565 with
-    /// the high byte first, 0x00 is raw.
+    /// the high byte first, 0x00 is raw (BGGR with mux 0x03).
     FormatCtrl00,
     0x4300,
     writable_register

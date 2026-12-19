@@ -19,7 +19,27 @@ pub enum PixelFormat {
     /// RGB565, two bytes per pixel, high byte first: red in bits 15:11, green in 10:5,
     /// blue in 4:0.
     Rgb565,
-    /// Raw Bayer data from the sensor, one byte per pixel.
+    /// Raw Bayer data from the sensor, one byte per pixel: the top 8 of 10 bits, after
+    /// black level, defect and lens correction. The order is BGGR in every orientation: the
+    /// first row is B G B G, the second G R G R.
+    ///
+    /// The ISP scaler works only on processed data, so raw cannot be scaled. The sensor
+    /// instead skips to a half or a quarter of its window, binning the pixels it reads,
+    /// and the image is cut from the center of that. Below XGA, raw therefore shows less of
+    /// the scene than the other formats at the same size:
+    ///
+    /// | Size | Read | Part of the sensor |
+    /// |---|---|---|
+    /// | QQVGA | a quarter | 640 × 480 of 2048 × 1536 |
+    /// | QVGA | a quarter | 1280 × 960 |
+    /// | CIF | a quarter | 1600 × 1184 |
+    /// | HVGA | a quarter | 1920 × 1280, the whole 3:2 window |
+    /// | VGA, SVGA | a half | 1280 × 960, 1600 × 1200 |
+    /// | XGA | a half | the whole 4:3 window |
+    /// | larger | all | the size itself |
+    ///
+    /// Each line has to leave the sensor within one line time: at the 50 MHz system clock of
+    /// [`Pll::JPEG_20MHZ`] the bus moves about 540 bytes per line: HVGA and below.
     Raw,
 }
 
@@ -186,6 +206,21 @@ impl FrameSize {
         w <= window.max.0 / 2 && h <= window.max.1 / 2
     }
 
+    /// Returns the largest subsampling of 1, 2 or 4 at which the window still covers the
+    /// image: the raw plan, which cannot scale.
+    #[must_use]
+    pub(crate) const fn raw_subsampling(self) -> u8 {
+        let (w, h) = self.dimensions();
+        let (mw, mh) = self.window().max;
+        if w <= mw / 4 && h <= mh / 4 {
+            4
+        } else if w <= mw / 2 && h <= mh / 2 {
+            2
+        } else {
+            1
+        }
+    }
+
     /// Returns `true` if the ISP scales: the image is neither the full window nor exactly
     /// half of it.
     #[must_use]
@@ -196,6 +231,88 @@ impl FrameSize {
         let half = w == mw / 2 && h == mh / 2;
         !(full || half)
     }
+}
+
+/// How the sensor reads its window and how the ISP turns it into the output image, for one
+/// format and size.
+#[derive(Debug, Copy, Clone, PartialEq, Eq)]
+pub(crate) struct Geometry {
+    /// Line length and frame length with blanking.
+    pub total: (u16, u16),
+    /// The ISP offset inside the read-out window, in read-out pixels.
+    pub offset: (u16, u16),
+    /// The sensor reads every first, second or fourth pixel pair: 1, 2 or 4.
+    pub subsampling: u8,
+    /// The ISP scales the read-out window to the output size.
+    pub scaling: bool,
+}
+
+impl Geometry {
+    /// Plans the geometry of `size` in `format` and `orientation`.
+    ///
+    /// The processed formats follow the vendor driver: binning to half the window if the
+    /// image fits, then the ISP scaler. The scaler works only on YUV, so raw data bypasses it,
+    /// and the vendor plan would send the whole read-out line. Raw therefore reads the window
+    /// at the largest subsampling of 1, 2 or 4 that still covers the image, and crops the
+    /// image from the center of that. Binning and subsampling keep the Bayer pattern; see
+    /// [`flip_row_shift`] for the vertical flip.
+    pub(crate) fn plan(format: PixelFormat, size: FrameSize, orientation: Orientation) -> Self {
+        let window = size.window();
+        let (width, height) = size.dimensions();
+        let subsampling = match format {
+            PixelFormat::Raw => size.raw_subsampling(),
+            _ if size.binning() => 2,
+            _ => 1,
+        };
+        let total = if subsampling > 1 {
+            (window.total.0, (window.total.1 / 2).saturating_add(1))
+        } else {
+            window.total
+        };
+
+        match format {
+            PixelFormat::Raw => Self {
+                total,
+                offset: (
+                    raw_offset(window.start.0, window.end.0, subsampling, width),
+                    raw_offset(window.start.1, window.end.1, subsampling, height)
+                        .saturating_sub(flip_row_shift(orientation.vflip, subsampling)),
+                ),
+                subsampling,
+                scaling: false,
+            },
+            _ => Self {
+                total,
+                offset: if subsampling > 1 {
+                    (8, 2)
+                } else {
+                    window.offset
+                },
+                subsampling,
+                scaling: size.scaling(),
+            },
+        }
+    }
+}
+
+/// Returns the rows by which a vertical flip must move the raw crop up to keep BGGR: 1 at a
+/// subsampling of 1 or 4, where the flipped image starts on a green row, else 0. Measured on
+/// an AI-Thinker ESP32-CAM; no datasheet documents it.
+const fn flip_row_shift(vflip: bool, subsampling: u8) -> u16 {
+    if vflip && subsampling != 2 { 1 } else { 0 }
+}
+
+/// Returns the even offset that centers `length` output pixels in the window from `start` to
+/// `end` read at `subsampling`. An even offset keeps the Bayer order. The offset is at least
+/// 2: at 0, the sensor sent one line more than the output height.
+fn raw_offset(start: u16, end: u16, subsampling: u8, length: u16) -> u16 {
+    let read = end
+        .saturating_sub(start)
+        .saturating_add(1)
+        .checked_div(u16::from(subsampling))
+        .unwrap_or(0);
+    let centered = (read.saturating_sub(length) / 2) & !1;
+    centered.max(2)
 }
 
 /// Orientation of the image.
@@ -219,13 +336,16 @@ pub(crate) struct ImageOptions {
     pub r4514: u8,
     /// Register 0x4520; undocumented, its value depends on binning.
     pub r4520: u8,
-    /// `X_INC` and `Y_INC`: 0x31 with binning, 0x11 without.
+    /// `X_INC` and `Y_INC`: 0x11 reads every pixel pair, 0x31 every second (binning), 0x71
+    /// every fourth.
     pub increment: u8,
 }
 
 impl ImageOptions {
-    /// Plans the register values for a format, a binning state and an orientation.
-    pub(crate) fn plan(jpeg: bool, binning: bool, orientation: Orientation) -> Self {
+    /// Plans the register values for a format, a [`Geometry::subsampling`] of 1, 2 or 4 and
+    /// an orientation. Subsampling bins.
+    pub(crate) fn plan(jpeg: bool, subsampling: u8, orientation: Orientation) -> Self {
+        let binning = subsampling > 1;
         let both_bits = |on: bool| if on { 0b11 } else { 0 };
         let tc20 = TimingTc20::new()
             .with_vertical_binning(binning)
@@ -240,7 +360,12 @@ impl ImageOptions {
             (true, false, false) | (true, true, true) => 0xAA,
             _ => 0xBB,
         };
-        let (r4520, increment) = if binning { (0x0B, 0x31) } else { (0xB0, 0x11) };
+        let r4520 = if binning { 0x0B } else { 0xB0 };
+        let increment = match subsampling {
+            1 => 0x11,
+            2 => 0x31,
+            _ => 0x71,
+        };
 
         Self {
             tc20,
@@ -460,7 +585,7 @@ mod tests {
 
     #[test]
     fn image_options_match_the_vendor_values() {
-        let plain = ImageOptions::plan(true, true, Orientation::default());
+        let plain = ImageOptions::plan(true, 2, Orientation::default());
         assert_eq!(u8::from(plain.tc20), 0x01, "binning only");
         assert_eq!(u8::from(plain.tc21), 0x21, "JPEG and binning");
         assert_eq!(
@@ -471,7 +596,7 @@ mod tests {
 
         let flipped = ImageOptions::plan(
             false,
-            false,
+            1,
             Orientation {
                 hmirror: true,
                 vflip: true,
@@ -486,11 +611,97 @@ mod tests {
         );
 
         let r4514 = |binning, hmirror, vflip| {
-            ImageOptions::plan(false, binning, Orientation { hmirror, vflip }).r4514
+            ImageOptions::plan(
+                false,
+                if binning { 2 } else { 1 },
+                Orientation { hmirror, vflip },
+            )
+            .r4514
         };
         assert_eq!(r4514(false, false, true), 0x88, "no binning, flipped only");
         assert_eq!(r4514(true, true, false), 0xBB, "binning, mirrored only");
         assert_eq!(r4514(true, false, true), 0xBB, "binning, flipped only");
+    }
+
+    #[test]
+    fn raw_crops_an_even_centered_image_from_the_subsampled_window() {
+        for (size, vflip) in FrameSize::ALL
+            .into_iter()
+            .flat_map(|s| [(s, false), (s, true)])
+        {
+            let orientation = Orientation {
+                hmirror: false,
+                vflip,
+            };
+            let geometry = Geometry::plan(PixelFormat::Raw, size, orientation);
+            let window = size.window();
+            let n = u16::from(geometry.subsampling);
+            let read = (
+                (window.end.0 - window.start.0 + 1) / n,
+                (window.end.1 - window.start.1 + 1) / n,
+            );
+            let (w, h) = size.dimensions();
+            assert!(!geometry.scaling, "{size:?}: raw never scales");
+            assert!(
+                geometry.offset.0 + w <= read.0 && geometry.offset.1 + h <= read.1,
+                "{size:?}: the image fits the read-out window"
+            );
+            assert!(
+                geometry.offset.1 >= 1,
+                "{size:?}: at row offset 0 the sensor sends an extra line"
+            );
+            assert_eq!(
+                (geometry.offset.0 % 2, geometry.offset.1 % 2),
+                (0, u16::from(vflip && geometry.subsampling != 2)),
+                "{size:?}: BGGR, also when flipped"
+            );
+        }
+
+        let plain = Orientation::default();
+        let hvga = Geometry::plan(PixelFormat::Raw, FrameSize::Hvga, plain);
+        assert_eq!(
+            (hvga.subsampling, hvga.offset),
+            (4, (4, 2)),
+            "HVGA: 3:2 window / 4"
+        );
+        let qvga = Geometry::plan(PixelFormat::Raw, FrameSize::Qvga, plain);
+        assert_eq!(
+            (qvga.subsampling, qvga.offset),
+            (4, (100, 72)),
+            "QVGA: center of 520 x 387"
+        );
+        let full = Geometry::plan(PixelFormat::Raw, FrameSize::Qxga, plain);
+        assert_eq!(
+            (full.subsampling, full.offset),
+            (1, (16, 6)),
+            "QXGA: the vendor offset"
+        );
+    }
+
+    #[test]
+    fn processed_formats_keep_the_vendor_geometry() {
+        let vga = Geometry::plan(PixelFormat::Yuv422, FrameSize::Vga, Orientation::default());
+        assert_eq!(
+            vga,
+            Geometry {
+                total: (2300, 783),
+                offset: (8, 2),
+                subsampling: 2,
+                scaling: true
+            },
+            "binned and scaled"
+        );
+        let qxga = Geometry::plan(PixelFormat::Jpeg, FrameSize::Qxga, Orientation::default());
+        assert_eq!(
+            qxga,
+            Geometry {
+                total: (2300, 1564),
+                offset: (16, 6),
+                subsampling: 1,
+                scaling: false
+            },
+            "full window"
+        );
     }
 
     #[test]

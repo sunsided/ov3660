@@ -47,7 +47,8 @@ writable_register!(TimingTc21, 0x3821);
 
 byte_register!(
     /// `X_INC` (0x3814): horizontal subsample increment, odd lines in bits 7:4, even lines
-    /// in bits 3:0. 0x11 reads every column, 0x31 every other one (binning).
+    /// in bits 3:0. 0x11 reads every column pair, 0x31 every second (binning), 0x71 every
+    /// fourth.
     XIncrement,
     0x3814,
     writable_register
@@ -55,7 +56,7 @@ byte_register!(
 
 byte_register!(
     /// `Y_INC` (0x3815): vertical subsample increment, odd lines in bits 7:4, even lines in
-    /// bits 3:0. 0x11 reads every row, 0x31 every other one (binning).
+    /// bits 3:0. 0x11 reads every row pair, 0x31 every second (binning), 0x71 every fourth.
     YIncrement,
     0x3815,
     writable_register

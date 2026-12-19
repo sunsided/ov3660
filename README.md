@@ -9,7 +9,9 @@
 
 > **Status:** tested on the host against a behavioral model of the control bus, and on an
 > AI-Thinker ESP32-CAM: JPEG at several frame sizes and quantization values, and YUV422,
-> grayscale, RGB565 and raw Bayer at QQVGA against the color-bar test pattern.
+> grayscale and RGB565 at QQVGA against the color-bar test pattern. Raw Bayer: BGGR order in
+> every orientation, from QQVGA to HVGA at 50 MHz and at VGA, XGA and QXGA at the vendor
+> clock, against an RGB565 frame of the same scene.
 
 | Crate | Version | Description |
 |-------|---------|-------------|
