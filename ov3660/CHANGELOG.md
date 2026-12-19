@@ -5,6 +5,16 @@ This project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+
+- **Breaking:** `Ov3660` holds the bus directly. `Interface` and `I2cInterface` are gone.
+- **Breaking:** `registers::OutputFormat::Other` carries its value; see the `ov3660-registers`
+  changelog.
+
+### Fixed
+
+- `init` rejects a JPEG quality above 63 before it resets the sensor.
+
 ## [0.1.0] - 2026-12-19
 
 ### Added

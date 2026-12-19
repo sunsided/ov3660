@@ -5,7 +5,7 @@
 //! awaits the call in the async variant.
 
 use core::cell::RefCell;
-use ov3660::{Config, Error, FrameSize};
+use ov3660::{Config, Error, FrameSize, Pll};
 use ov3660_sim::{FakeDelay, FakeI2c, Ov3660Model};
 
 /// `SYSTEM_CTRL0` with the software reset bit set, the first write of `init`.
@@ -125,7 +125,7 @@ driver_tests! {
         assert_eq!(aw!(camera.set_jpeg_quality(63)), Ok(()));
     }
 
-    /// Checks that a JPEG quality above 63 in the configuration fails `init`.
+    /// Checks that a JPEG quality above 63 in the configuration fails `init` before any write.
     init_rejects_an_invalid_jpeg_quality {
         camera!(model, camera);
         let config = Config { jpeg_quality: 64, ..Config::default() };
@@ -133,6 +133,16 @@ driver_tests! {
         let result = aw!(camera.init(&config, &mut FakeDelay::new(&model)));
 
         assert_eq!(result, Err(Error::InvalidConfig));
+        assert_eq!(model.borrow().writes(), [], "rejected before the reset");
+    }
+
+    /// Checks that a PLL field wider than its register field is rejected without a write.
+    set_pll_rejects_a_wide_field {
+        camera!(model, camera);
+        let pll = Pll { multiplier: 32, ..Pll::JPEG_20MHZ };
+
+        assert_eq!(aw!(camera.set_pll(pll)), Err(Error::InvalidConfig));
+        assert_eq!(model.borrow().writes(), []);
     }
 
     /// Checks that the test pattern sets and clears bits 7 and 6 of 0x503D.

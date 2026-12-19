@@ -12,16 +12,24 @@ byte_register!(
 );
 
 /// The output path that [`FormatMux`] selects.
+///
+/// ```
+/// use ov3660_registers::{FormatMux, OutputFormat};
+///
+/// // A value without a documented meaning survives a read and write.
+/// let mux = FormatMux::from(0x03);
+/// assert_eq!(mux.format(), OutputFormat::Other(3));
+/// assert_eq!(u8::from(mux), 0x03);
+/// ```
 #[derive(Debug, Copy, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
-#[repr(u8)]
 pub enum OutputFormat {
     /// YUV 4:2:2; also the input of the JPEG engine.
-    Yuv422 = 0,
+    Yuv422,
     /// RGB.
-    Rgb = 1,
-    /// A value without a documented meaning.
-    Other = 7,
+    Rgb,
+    /// A value without a documented meaning, 2 to 7, kept as read.
+    Other(u8),
 }
 
 impl OutputFormat {
@@ -31,7 +39,7 @@ impl OutputFormat {
         match value {
             0 => Self::Yuv422,
             1 => Self::Rgb,
-            _ => Self::Other,
+            other => Self::Other(other),
         }
     }
 
@@ -41,7 +49,7 @@ impl OutputFormat {
         match self {
             Self::Yuv422 => 0,
             Self::Rgb => 1,
-            Self::Other => 7,
+            Self::Other(value) => value & 0b111,
         }
     }
 }
