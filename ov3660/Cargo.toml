@@ -1,0 +1,35 @@
+[package]
+name = "ov3660-ng"
+description = "A platform-agnostic blocking and async embedded-hal driver for the OmniVision OV3660 image sensor"
+categories = ["embedded", "hardware-support", "no-std"]
+keywords = ["embedded-hal-driver", "ov3660", "camera", "sccb", "esp32-cam"]
+readme = "README.md"
+# The tests need the unpublished ov3660-sim crate.
+exclude = ["tests/"]
+version = "0.1.0"
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+
+[lints]
+workspace = true
+
+[features]
+async = ["dep:embedded-hal-async"]
+defmt = ["dep:defmt", "ov3660-registers/defmt"]
+
+[dependencies]
+defmt = { workspace = true, optional = true }
+embedded-hal.workspace = true
+embedded-hal-async = { workspace = true, optional = true }
+ov3660-registers.workspace = true
+
+[dev-dependencies]
+embassy-futures.workspace = true
+ov3660-sim.workspace = true
+
+[package.metadata.docs.rs]
+all-features = true
+rustdoc-args = ["--cfg", "docsrs", "--html-in-header", "docs/mermaid.html"]

@@ -1,0 +1,27 @@
+[package]
+name = "ov3660-registers"
+description = "A typed map of the OmniVision OV3660 image sensor registers"
+categories = ["embedded", "hardware-support", "no-std"]
+keywords = ["embedded-hal", "ov3660", "camera", "registers", "sccb"]
+readme = "README.md"
+version = "0.1.0"
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+
+[features]
+defmt = ["dep:defmt"]
+
+[lints]
+workspace = true
+
+[dependencies]
+bitfield-struct.workspace = true
+defmt = { workspace = true, optional = true }
+hardware-registers.workspace = true
+
+[package.metadata.docs.rs]
+all-features = true
+rustdoc-args = ["--cfg", "docsrs", "--html-in-header", "docs/mermaid.html"]

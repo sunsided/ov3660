@@ -1,0 +1,19 @@
+version = 1
+
+# Default: everything under the project license expression.
+[[annotations]]
+path = "**"
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2026 Markus Mayer <widemeadows@gmail.com>"
+SPDX-License-Identifier = "EUPL-1.2 OR MIT OR Apache-2.0"
+
+# The vendor register tables, copied from Espressif's esp32-camera, which took them from
+# OpenMV. The file carries the same SPDX header.
+[[annotations]]
+path = "ov3660/src/settings.rs"
+precedence = "override"
+SPDX-FileCopyrightText = [
+  "2013-2014 Ibrahim Abdelkader (OpenMV)",
+  "2010-2020 Espressif Systems (Shanghai) PTE LTD",
+]
+SPDX-License-Identifier = "Apache-2.0"

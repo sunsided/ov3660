@@ -1,0 +1,20 @@
+[package]
+name = "ov3660-sim"
+description = "A behavioral model of the OV3660 control bus for host tests of the ov3660-ng driver"
+publish = false
+version.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+fake-bus.workspace = true
+ov3660-registers.workspace = true
+
+[dev-dependencies]
+embedded-hal.workspace = true
