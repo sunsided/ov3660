@@ -1,6 +1,6 @@
 //! Property tests of the driver against the behavioral model.
 //!
-//! The setters share registers: frame size, format and orientation all write the timing
+//! The setters share registers: format, frame size and orientation all write the timing
 //! registers, and the frame size also writes the PLL. These tests check that the setters
 //! leave the sensor in the same state as a fresh `init` with the final configuration, in any
 //! order.
@@ -13,6 +13,8 @@ use proptest::prelude::*;
 /// One setter call of the driver.
 #[derive(Debug, Clone, Copy)]
 enum Setter {
+    /// [`Ov3660::set_pixel_format`].
+    PixelFormat(PixelFormat),
     /// [`Ov3660::set_frame_size`].
     FrameSize(FrameSize),
     /// [`Ov3660::set_orientation`].
@@ -39,6 +41,7 @@ fn orientation() -> impl Strategy<Value = Orientation> {
 /// Returns any setter call with a valid argument.
 fn setter() -> impl Strategy<Value = Setter> {
     prop_oneof![
+        pixel_format().prop_map(Setter::PixelFormat),
         frame_size().prop_map(Setter::FrameSize),
         orientation().prop_map(Setter::Orientation),
         (0..=63_u8).prop_map(Setter::JpegQuality),
@@ -73,6 +76,7 @@ fn configure(config: &Config, setters: &[Setter]) -> Result<(Ov3660Model, Config
             .map_err(fail)?;
         for &setter in setters {
             let result = match setter {
+                Setter::PixelFormat(format) => camera.set_pixel_format(format),
                 Setter::FrameSize(size) => camera.set_frame_size(size),
                 Setter::Orientation(orientation) => camera.set_orientation(orientation),
                 Setter::JpegQuality(quality) => camera.set_jpeg_quality(quality),
