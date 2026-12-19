@@ -206,6 +206,7 @@ tasks:
       - task: build:embedded
       - task: deny
       - task: msrv
+      - task: semver
 
   clean:
     desc: Remove build output
