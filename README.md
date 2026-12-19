@@ -14,19 +14,17 @@
 | Crate | Version | Description |
 |-------|---------|-------------|
 | [`ov3660-registers`](https://github.com/sunsided/ov3660/tree/main/ov3660-registers) | [![crates.io](https://img.shields.io/crates/v/ov3660-registers.svg)](https://crates.io/crates/ov3660-registers) | A typed map of the OV3660's registers. |
-| [`ov3660-ng`](https://github.com/sunsided/ov3660/tree/main/ov3660) | [![crates.io](https://img.shields.io/crates/v/ov3660-ng.svg)](https://crates.io/crates/ov3660-ng) | A blocking and async `embedded-hal` driver for the SCCB control bus. |
+| [`ov3660`](https://github.com/sunsided/ov3660/tree/main/ov3660) | [![crates.io](https://img.shields.io/crates/v/ov3660.svg)](https://crates.io/crates/ov3660) | A blocking and async `embedded-hal` driver for the SCCB control bus. |
 | [`ov3660-sim`](https://github.com/sunsided/ov3660/tree/main/ov3660-sim) | not published | A behavioral model of the control bus for host tests. |
 
 ```mermaid
 flowchart LR
-    hal[embedded-hal /<br/>embedded-hal-async] --> ng[ov3660-ng]
+    hal[embedded-hal /<br/>embedded-hal-async] --> ng[ov3660]
     regs[ov3660-registers] --> ng
     regs --> sim[ov3660-sim]
     fake[fake-bus] --> sim
     sim -. tests, doctests .-> ng
 ```
-
-The driver crate is named `ov3660-ng`. The plain name `ov3660` is free on crates.io.
 
 The driver configures the sensor only. The image leaves the sensor on the parallel DVP bus,
 which needs a camera peripheral and DMA of the host, such as the I2S camera mode of the ESP32

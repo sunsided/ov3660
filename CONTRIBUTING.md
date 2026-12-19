@@ -46,7 +46,7 @@ what a change needs before a merge.
 - Do not use lossy `as` casts. Do not leave overflow to the build profile. Do not index
   without a bound check. On paths that a device or a bus can reach, do not panic. Return
   errors instead.
-- `ov3660-registers` and `ov3660-ng` are `no_std` and do not allocate.
+- `ov3660-registers` and `ov3660` are `no_std` and do not allocate.
 - The vendor register tables in `ov3660/src/settings.rs` are Apache-2.0 only (see
   `REUSE.toml`). Keep their SPDX header, and do not move other code into that file.
 - The driver body is in `ov3660/src/driver.rs`. One macro generates the blocking and
@@ -86,8 +86,8 @@ the branch name. Bot branches (`release/*`, `dependabot/*`) are the only excepti
 Versions follow [Semantic Versioning 2.0](https://semver.org/spec/v2.0.0.html), as Cargo
 implements it. In `0.x`, a minor bump is a breaking change.
 
-`ov3660-registers` and `ov3660-ng` each have their own version. Release automation is not set
-up yet. Tags follow the convention of the driver family: `vX.Y.Z` for `ov3660-ng`,
+`ov3660-registers` and `ov3660` each have their own version. Release automation is not set
+up yet. Tags follow the convention of the driver family: `vX.Y.Z` for `ov3660`,
 `ov3660-registers-vX.Y.Z` for the register crate. `ov3660-sim` is never released.
 
 ## License

@@ -1,6 +1,6 @@
 [package]
 name = "ov3660-sim"
-description = "A behavioral model of the OV3660 control bus for host tests of the ov3660-ng driver"
+description = "A behavioral model of the OV3660 control bus for host tests of the ov3660 driver"
 publish = false
 version.workspace = true
 authors.workspace = true

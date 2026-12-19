@@ -5,7 +5,7 @@
 //! awaits the call in the async variant.
 
 use core::cell::RefCell;
-use ov3660_ng::{Config, Error, FrameSize};
+use ov3660::{Config, Error, FrameSize};
 use ov3660_sim::{FakeDelay, FakeI2c, Ov3660Model};
 
 /// `SYSTEM_CTRL0` with the software reset bit set, the first write of `init`.
@@ -31,7 +31,7 @@ macro_rules! driver_tests {
         /// The tests against the blocking driver.
         mod blocking {
             use super::*;
-            use ov3660_ng::Ov3660 as Driver;
+            use ov3660::Ov3660 as Driver;
 
             /// Calls the driver as is.
             macro_rules! aw {
@@ -51,7 +51,7 @@ macro_rules! driver_tests {
         #[cfg(feature = "async")]
         mod asynchronous {
             use super::*;
-            use ov3660_ng::asynch::Ov3660 as Driver;
+            use ov3660::asynch::Ov3660 as Driver;
 
             /// Awaits the driver call.
             macro_rules! aw {

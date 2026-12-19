@@ -5,15 +5,15 @@
 //! ```
 //! # use core::cell::RefCell;
 //! # use ov3660_sim::{FakeDelay, FakeI2c, Ov3660Model};
-//! use ov3660_ng::asynch::Ov3660;
-//! use ov3660_ng::Config;
+//! use ov3660::asynch::Ov3660;
+//! use ov3660::Config;
 //! # let model = RefCell::new(Ov3660Model::new());
 //! # let (i2c, mut delay) = (FakeI2c::new(&model), FakeDelay::new(&model));
 //! # embassy_futures::block_on(async {
 //!
 //! let mut camera = Ov3660::new(i2c);
 //! camera.init(&Config::default(), &mut delay).await?;
-//! # Ok::<(), ov3660_ng::Error<embedded_hal::i2c::ErrorKind>>(())
+//! # Ok::<(), ov3660::Error<embedded_hal::i2c::ErrorKind>>(())
 //! # }).unwrap();
 //! ```
 //!

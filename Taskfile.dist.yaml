@@ -11,7 +11,7 @@ vars:
   # Cortex-M0+ (RP2040, no atomics), Cortex-M4F (STM32F4, nRF52), RISC-V (ESP32-C3).
   EMBEDDED_TARGETS: thumbv6m-none-eabi thumbv7em-none-eabihf riscv32imc-unknown-none-elf
   # The no_std crates; ov3660-sim is host-only test support.
-  EMBEDDED_CRATES: -p ov3660-registers -p ov3660-ng
+  EMBEDDED_CRATES: -p ov3660-registers -p ov3660
 
 env:
   # Newer nextest fails when a crate has no tests; warn instead (ignored by older versions).

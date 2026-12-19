@@ -23,7 +23,7 @@ let reset = SystemCtrl0::DEFAULT.with_software_reset(true);
 assert_eq!((SystemCtrl0::ADDRESS, u8::from(reset)), (0x3008, 0x82));
 ```
 
-See also the [`ov3660-ng`](https://crates.io/crates/ov3660-ng) driver.
+See also the [`ov3660`](https://crates.io/crates/ov3660) driver.
 
 ## Features
 

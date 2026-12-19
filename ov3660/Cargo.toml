@@ -1,5 +1,5 @@
 [package]
-name = "ov3660-ng"
+name = "ov3660"
 description = "A platform-agnostic blocking and async embedded-hal driver for the OmniVision OV3660 image sensor"
 categories = ["embedded", "hardware-support", "no-std"]
 keywords = ["embedded-hal-driver", "ov3660", "camera", "sccb", "esp32-cam"]

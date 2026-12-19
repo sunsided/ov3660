@@ -16,7 +16,7 @@
 //! ```
 //! # use core::cell::RefCell;
 //! # use ov3660_sim::{FakeDelay, FakeI2c, Ov3660Model};
-//! use ov3660_ng::{Config, FrameSize, Ov3660, PixelFormat};
+//! use ov3660::{Config, FrameSize, Ov3660, PixelFormat};
 //! # let model = RefCell::new(Ov3660Model::new());
 //! # let (i2c, mut delay) = (FakeI2c::new(&model), FakeDelay::new(&model));
 //!
@@ -26,7 +26,7 @@
 //! camera.init(&config, &mut delay)?;
 //! camera.set_jpeg_quality(10)?;
 //! # assert_eq!(model.borrow().register(0x3808), 0x01, "width high byte: 320");
-//! # Ok::<(), ov3660_ng::Error<embedded_hal::i2c::ErrorKind>>(())
+//! # Ok::<(), ov3660::Error<embedded_hal::i2c::ErrorKind>>(())
 //! ```
 //!
 //! ## Bring-up

@@ -1,7 +1,7 @@
 //! # OV3660 control bus model
 //!
 //! A behavioral model of the OV3660 on its camera control bus, for host tests of the
-//! `ov3660-ng` driver. It keeps a register file with 16-bit addresses, answers with the
+//! `ov3660` driver. It keeps a register file with 16-bit addresses, answers with the
 //! product ID, resets on a software reset, and refuses traffic while the sensor is still in
 //! reset. It does not produce images.
 //!

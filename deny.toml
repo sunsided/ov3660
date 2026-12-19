@@ -52,7 +52,7 @@ allow = [
   { crate = "syn", reason = "proc-macro support, build time only" },
   { crate = "unicode-ident", reason = "proc-macro support, build time only" },
   { crate = "ov3660-registers", reason = "this workspace" },
-  { crate = "ov3660-ng", reason = "this workspace" },
+  { crate = "ov3660", reason = "this workspace" },
 ]
 wildcards = "deny"
 # Allows version-less path dependencies, but only in unpublished (publish = false) crates.

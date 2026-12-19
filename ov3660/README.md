@@ -16,12 +16,10 @@
 > AI-Thinker ESP32-CAM: JPEG at VGA (`Config::default()`) streams with valid images. The other
 > pixel formats and frame sizes are not yet tested on hardware.
 
-The crate is named `ov3660-ng`. The plain name `ov3660` is free on crates.io.
-
 With `i2c` and `delay` from your HAL (not runnable here, as it needs the hardware):
 
 ```rust,ignore
-use ov3660_ng::{Config, FrameSize, Ov3660, PixelFormat};
+use ov3660::{Config, FrameSize, Ov3660, PixelFormat};
 
 // XCLK runs and PWDN is low.
 let mut camera = Ov3660::new(i2c);
@@ -30,8 +28,8 @@ camera.init(&config, &mut delay)?;   // identity check, reset, vendor defaults, 
 camera.set_jpeg_quality(10)?;
 ```
 
-The `async` feature adds the same API on `embedded-hal-async` in `ov3660_ng::asynch`.
-`read`, `write` and `modify` give typed access to the registers in `ov3660_ng::registers`;
+The `async` feature adds the same API on `embedded-hal-async` in `ov3660::asynch`.
+`read`, `write` and `modify` give typed access to the registers in `ov3660::registers`;
 `read_register` and `write_register` reach every other address.
 
 ## What it does
@@ -74,7 +72,7 @@ address, stops, then reads.
 
 | Feature | Default | Effect |
 |---------|---------|--------|
-| `async` | off | Adds the async driver in `ov3660_ng::asynch`, on `embedded-hal-async` |
+| `async` | off | Adds the async driver in `ov3660::asynch`, on `embedded-hal-async` |
 | `defmt` | off | Implements `defmt::Format` for all public types |
 
 ## MSRV
@@ -102,15 +100,15 @@ See [CONTRIBUTING.md](https://github.com/sunsided/ov3660/blob/main/CONTRIBUTING.
 contribution intentionally submitted for inclusion in this work by you shall be triple
 licensed as above, without any additional terms or conditions.
 
-[crates-image]: https://img.shields.io/crates/v/ov3660-ng
-[crates-link]: https://crates.io/crates/ov3660-ng
-[docs-image]: https://docs.rs/ov3660-ng/badge.svg
-[docs-link]: https://docs.rs/ov3660-ng/
+[crates-image]: https://img.shields.io/crates/v/ov3660
+[crates-link]: https://crates.io/crates/ov3660
+[docs-image]: https://docs.rs/ov3660/badge.svg
+[docs-link]: https://docs.rs/ov3660/
 [build-image]: https://github.com/sunsided/ov3660/actions/workflows/ci.yml/badge.svg
 [build-link]: https://github.com/sunsided/ov3660/actions/workflows/ci.yml
 [safety-image]: https://img.shields.io/badge/unsafe-forbidden-success.svg
 [safety-link]: https://github.com/rust-secure-code/safety-dance/
-[msrv-image]: https://img.shields.io/crates/msrv/ov3660-ng
+[msrv-image]: https://img.shields.io/crates/msrv/ov3660
 [license-eupl-image]: https://img.shields.io/badge/license-EUPL_1.2-blue.svg
 [license-eupl-link]: https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
 [license-apache-image]: https://img.shields.io/badge/license-Apache_2.0-blue.svg
