@@ -16,8 +16,9 @@ pub enum Error<E> {
     /// The chip ID registers hold this value instead of [`OV3660_CHIP_ID`]: the sensor is
     /// another OmniVision part, such as an OV2640 or OV5640.
     UnexpectedDevice(u16),
-    /// A configuration value is out of range: the JPEG quality above 63, or a PLL field
-    /// wider than its register field.
+    /// A configuration value is out of range: the JPEG quality above 63, a PLL field wider
+    /// than its register field, a control level out of its range, a gain above
+    /// [`MAX_GAIN`](crate::MAX_GAIN), or an exposure longer than the frame.
     InvalidConfig,
 }
 

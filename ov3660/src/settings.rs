@@ -9,6 +9,7 @@
 //! documentation; the tables are copied, not derived.
 
 use crate::config::PixelFormat;
+use crate::controls::SpecialEffect;
 
 /// Registers written after a software reset, in order: analog setup, banding filter,
 /// automatic white balance, color matrix, lens correction, exposure targets and denoise.
@@ -242,5 +243,95 @@ pub(crate) const fn format(format: PixelFormat) -> &'static [(u16, u8)] {
         PixelFormat::Grayscale => FORMAT_GRAYSCALE,
         PixelFormat::Rgb565 => FORMAT_RGB565,
         PixelFormat::Raw => FORMAT_RAW,
+    }
+}
+
+/// The color matrix values (0x5381 to 0x538B) for the saturation levels -4 to 4, from
+/// `sensor_saturation_levels`. Level 0 equals the values in [`DEFAULTS`].
+const SATURATION: [[u8; 11]; 9] = [
+    [
+        0x1D, 0x60, 0x03, 0x07, 0x48, 0x4F, 0x4B, 0x40, 0x0B, 0x01, 0x98,
+    ],
+    [
+        0x1D, 0x60, 0x03, 0x08, 0x54, 0x5C, 0x58, 0x4B, 0x0D, 0x01, 0x98,
+    ],
+    [
+        0x1D, 0x60, 0x03, 0x0A, 0x60, 0x6A, 0x64, 0x56, 0x0E, 0x01, 0x98,
+    ],
+    [
+        0x1D, 0x60, 0x03, 0x0B, 0x6C, 0x77, 0x70, 0x60, 0x10, 0x01, 0x98,
+    ],
+    [
+        0x1D, 0x60, 0x03, 0x0C, 0x78, 0x84, 0x7D, 0x6B, 0x12, 0x01, 0x98,
+    ],
+    [
+        0x1D, 0x60, 0x03, 0x0D, 0x84, 0x91, 0x8A, 0x76, 0x14, 0x01, 0x98,
+    ],
+    [
+        0x1D, 0x60, 0x03, 0x0E, 0x90, 0x9E, 0x96, 0x80, 0x16, 0x01, 0x98,
+    ],
+    [
+        0x1D, 0x60, 0x03, 0x10, 0x9C, 0xAC, 0xA2, 0x8B, 0x17, 0x01, 0x98,
+    ],
+    [
+        0x1D, 0x60, 0x03, 0x11, 0xA8, 0xB9, 0xAF, 0x96, 0x19, 0x01, 0x98,
+    ],
+];
+
+/// Returns the color matrix values for a table index from 0 to 8. Index 0 is saturation
+/// level -4, index 4 is level 0 and index 8 is level 4. Returns `None` for an index above 8.
+pub(crate) fn saturation(index: u8) -> Option<&'static [u8; 11]> {
+    SATURATION.get(usize::from(index))
+}
+
+/// Returns the values of `SDE_CTRL0` (0x5580), `SDE_CTRL3` (0x5583), `SDE_CTRL4` (0x5584)
+/// and `ISP_CONTROL_03` (0x5003) for `effect`, from `sensor_special_effects`. For the normal
+/// effect, the three SDE values equal the values in [`DEFAULTS`]. [`DEFAULTS`] does not write
+/// 0x5003.
+pub(crate) const fn special_effect(effect: SpecialEffect) -> [u8; 4] {
+    match effect {
+        SpecialEffect::Normal => [0x06, 0x40, 0x2C, 0x08],
+        SpecialEffect::Negative => [0x46, 0x40, 0x28, 0x08],
+        SpecialEffect::Grayscale => [0x1E, 0x80, 0x80, 0x08],
+        SpecialEffect::RedTint => [0x1E, 0x80, 0xC0, 0x08],
+        SpecialEffect::GreenTint => [0x1E, 0x60, 0x60, 0x08],
+        SpecialEffect::BlueTint => [0x1E, 0xA0, 0x40, 0x08],
+        SpecialEffect::Sepia => [0x1E, 0x40, 0xA0, 0x08],
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Returns the value that [`DEFAULTS`] writes last to `register`.
+    fn default_value(register: u16) -> Option<u8> {
+        DEFAULTS
+            .iter()
+            .rev()
+            .find(|&&(address, _)| address == register)
+            .map(|&(_, value)| value)
+    }
+
+    #[test]
+    fn neutral_levels_equal_the_vendor_defaults() {
+        let mut address = 0x5381;
+        for value in SATURATION[4] {
+            assert_eq!(
+                default_value(address),
+                Some(value),
+                "saturation level 0 at {address:#06x}"
+            );
+            address = address.wrapping_add(1);
+        }
+
+        // DEFAULTS does not write ISP_CONTROL_03, so only the SDE registers are compared.
+        let [sde0, sde3, sde4, _] = special_effect(SpecialEffect::Normal);
+        let defaults = [0x5580, 0x5583, 0x5584].map(default_value);
+        assert_eq!(
+            defaults,
+            [Some(sde0), Some(sde3), Some(sde4)],
+            "normal effect"
+        );
     }
 }

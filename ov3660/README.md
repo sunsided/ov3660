@@ -41,6 +41,14 @@ The `async` feature adds the same API on `embedded-hal-async` in `ov3660::asynch
   binning, scaling and PLL that the vendor driver uses for each.
 - **Orientation**: mirror and flip.
 - **Test pattern**: eight color bars instead of the image.
+- **Exposure and gain**: automatic or manual, the exposure target, the gain ceiling and
+  night mode.
+- **Color**: white balance presets and algorithm, brightness, contrast, saturation and seven
+  special effects.
+- **Detail**: sharpening, denoise, and the lens, gamma and pixel corrections.
+
+The control levels and presets are the ones of the vendor driver. They are tested against
+the bus model only, not yet on a sensor.
 
 The driver does not capture images. The image leaves the sensor on the parallel DVP bus
 (eight data lines plus `PCLK`, `HREF` and `VSYNC`), which needs a camera peripheral and DMA
