@@ -227,10 +227,12 @@ const FORMAT_JPEG: &[(u16, u8)] = &[
 // same state as `init`: 0x3002 and 0x3006 at their reset values (the vendor comments name
 // 0x1C and 0xC3), and 0x471C at the value of `DEFAULTS`. The vendor tables do not.
 
-/// Raw Bayer data. The format mux gets the value of [`DEFAULTS`]; the vendor table does not
-/// write it, so after RGB565 it would stay on the RGB path.
+/// Raw Bayer data. The vendor table writes only 0x4300 = 0x00 and leaves the format mux on
+/// YUV 4:2:2, which sends luma and chroma, not a mosaic. Mux 0x03 is the ISP raw path (after
+/// black level, defect and lens correction, as on the OV5640; 0x04 is the sensor raw path,
+/// darker). 0x4300 = 0x00 gives BGGR, measured on an AI-Thinker ESP32-CAM.
 const FORMAT_RAW: &[(u16, u8)] = &[
-    (0x501F, 0x00),
+    (0x501F, 0x03),
     (0x4300, 0x00),
     (0x3002, 0x1C),
     (0x3006, 0xC3),

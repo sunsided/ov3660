@@ -89,12 +89,14 @@ fn frame_size_fits_its_window() {
 #[kani::proof]
 fn image_options_are_consistent() {
     let jpeg: bool = kani::any();
-    let binning: bool = kani::any();
+    let subsampling: u8 = kani::any();
+    kani::assume(matches!(subsampling, 1 | 2 | 4));
+    let binning = subsampling > 1;
     let orientation = Orientation {
         hmirror: kani::any(),
         vflip: kani::any(),
     };
-    let options = ImageOptions::plan(jpeg, binning, orientation);
+    let options = ImageOptions::plan(jpeg, subsampling, orientation);
 
     assert_eq!(options.tc20.vertical_binning(), binning, "vertical binning");
     assert_eq!(options.tc20.no_binning(), !binning, "the no-binning bit");
@@ -128,7 +130,11 @@ fn image_options_are_consistent() {
     );
     assert_eq!(
         options.increment,
-        if binning { 0x31 } else { 0x11 },
-        "the subsample increment follows binning"
+        match subsampling {
+            1 => 0x11,
+            2 => 0x31,
+            _ => 0x71,
+        },
+        "the subsample increment follows the subsampling"
     );
 }

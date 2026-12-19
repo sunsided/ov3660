@@ -7,6 +7,11 @@ This project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- `PixelFormat::Raw` sends a Bayer mosaic. The vendor table left the format mux on YUV, so
+  the data was luma and chroma. Raw now uses the ISP raw path, which the scaler cannot
+  reach: the sensor skips and bins to the image size and the image comes from the center
+  of the window, so smaller raw sizes show less of the scene (see `PixelFormat::Raw`).
+  The order is BGGR, also when flipped.
 - `set_pixel_format` leaves the same registers as `init` with that format. RGB565 to raw
   kept the RGB path of the format mux, and leaving JPEG kept the JPEG clock and FIFO settings.
 - `set_pll` rejects a pixel clock divider of 0, as the `Pll` documentation states.

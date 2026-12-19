@@ -15,7 +15,7 @@ macro_rules! define_driver {
         [$($async:tt)?],
         [$($await:tt)*]
     ) => {
-        use $crate::config::{Config, FrameSize, ImageOptions, Orientation, PixelFormat, Pll};
+        use $crate::config::{Config, FrameSize, Geometry, ImageOptions, Orientation, PixelFormat, Pll};
         use $crate::controls::{
             self, AeTargets, CorrectionBlocks, MAX_GAIN, SpecialEffect, WhiteBalancePreset,
         };
@@ -134,26 +134,21 @@ macro_rules! define_driver {
             }
 
             /// Selects the image size: the sensor window, binning, scaling and the PLL that
-            /// the vendor driver uses for it.
+            /// the vendor driver uses for it. Raw data cannot be scaled: see
+            /// [`PixelFormat::Raw`].
             ///
             /// # Errors
             ///
             /// Returns [`Error::Bus`] if a transfer fails.
             pub $($async)? fn set_frame_size(&mut self, size: FrameSize) -> Result<(), Error<I::Error>> {
                 let win = size.window();
-                let binning = size.binning();
-                let (total, offset) = if binning {
-                    ((win.total.0, (win.total.1 / 2).saturating_add(1)), (8, 2))
-                } else {
-                    (win.total, win.offset)
-                };
+                let geometry = Geometry::plan(self.config.format, size, self.config.orientation);
 
                 self.write_pair(window::ADDR_START, win.start) $($await)* ?;
                 self.write_pair(window::ADDR_END, win.end) $($await)* ?;
                 self.write_pair(window::OUTPUT_SIZE, size.dimensions()) $($await)* ?;
-                self.write_pair(window::TOTAL_SIZE, total) $($await)* ?;
-                self.write_pair(window::OFFSET, offset) $($await)* ?;
-                self.modify::<IspControl01>(|r| r.with_scale(size.scaling())) $($await)* ?;
+                self.write_pair(window::TOTAL_SIZE, geometry.total) $($await)* ?;
+                self.modify::<IspControl01>(|r| r.with_scale(geometry.scaling)) $($await)* ?;
                 self.config.frame_size = size;
                 self.write_image_options() $($await)* ?;
                 self.set_pll(Pll::for_mode(self.config.format, size, self.config.xclk_hz)) $($await)*
@@ -510,13 +505,16 @@ macro_rules! define_driver {
                 Ok(self.i2c.write(self.address, &[high, low, value]) $($await)* ?)
             }
 
-            /// Writes the registers that format, binning and orientation share.
+            /// Writes the registers that format, size and orientation share: binning,
+            /// subsampling, flip, mirror and the ISP offset.
             $($async)? fn write_image_options(&mut self) -> Result<(), Error<I::Error>> {
+                let geometry = Geometry::plan(self.config.format, self.config.frame_size, self.config.orientation);
                 let options = ImageOptions::plan(
                     self.config.format == PixelFormat::Jpeg,
-                    self.config.frame_size.binning(),
+                    geometry.subsampling,
                     self.config.orientation,
                 );
+                self.write_pair(window::OFFSET, geometry.offset) $($await)* ?;
                 self.write(options.tc20) $($await)* ?;
                 self.write(options.tc21) $($await)* ?;
                 self.write_register(0x4514, options.r4514) $($await)* ?;
