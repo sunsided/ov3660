@@ -13,9 +13,9 @@ pub const MAX_GAIN: u16 = 0x3FF;
 /// The levels of the automatic exposure target, the exposure that the sensor aims for.
 #[derive(Debug, Copy, Clone, PartialEq, Eq)]
 pub(crate) struct AeTargets {
-    /// Upper bound of the stable range: 108 % of the target.
+    /// Upper bound of the stable range: 27/25 of the target, rounded down.
     pub stable_high: u8,
-    /// Lower bound of the stable range: 92 % of the target.
+    /// Lower bound of the stable range: 23/25 of the target, rounded down.
     pub stable_low: u8,
     /// Above this level, the control takes fast steps: twice `stable_high`, at most 255.
     pub fast_high: u8,
@@ -157,8 +157,12 @@ pub(crate) fn saturation(level: i8) -> Option<&'static [u8; 11]> {
     settings::saturation(level_index(level, 4)?)
 }
 
-/// Plans the sharpening offset for a level from -3 to 3: `(level + 3) × 8`. The driver writes
-/// it to register 0x5303, and one more to 0x5302. Returns `None` for a level out of range.
+/// Plans the sharpening offset for a level from -3 to 3: `(level + 3) × 8`. Returns `None` for
+/// a level out of range.
+///
+/// The driver writes 0x10 to 0x5300 and 0x5301, `offset + 1` to 0x5302 and `offset` to
+/// 0x5303, as `set_sharpness` of `esp32-camera` does. The vendor defaults use other values
+/// for 0x5302 and 0x5303 (0x28 and 0x20), which no level reproduces.
 pub(crate) fn sharpness(level: i8) -> Option<u8> {
     level_index(level, 3)?.checked_mul(8)
 }

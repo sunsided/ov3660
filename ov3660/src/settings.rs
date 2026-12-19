@@ -278,15 +278,16 @@ const SATURATION: [[u8; 11]; 9] = [
     ],
 ];
 
-/// Returns the color matrix values for the saturation level `index - 4`, or `None` for an
-/// index above 8.
+/// Returns the color matrix values for a table index from 0 to 8. Index 0 is saturation
+/// level -4, index 4 is level 0 and index 8 is level 4. Returns `None` for an index above 8.
 pub(crate) fn saturation(index: u8) -> Option<&'static [u8; 11]> {
     SATURATION.get(usize::from(index))
 }
 
 /// Returns the values of `SDE_CTRL0` (0x5580), `SDE_CTRL3` (0x5583), `SDE_CTRL4` (0x5584)
-/// and `ISP_CONTROL_03` (0x5003) for `effect`, from `sensor_special_effects`. The normal
-/// effect equals the values in [`DEFAULTS`].
+/// and `ISP_CONTROL_03` (0x5003) for `effect`, from `sensor_special_effects`. For the normal
+/// effect, the three SDE values equal the values in [`DEFAULTS`]. [`DEFAULTS`] does not write
+/// 0x5003.
 pub(crate) const fn special_effect(effect: SpecialEffect) -> [u8; 4] {
     match effect {
         SpecialEffect::Normal => [0x06, 0x40, 0x2C, 0x08],
@@ -324,6 +325,7 @@ mod tests {
             address = address.wrapping_add(1);
         }
 
+        // DEFAULTS does not write ISP_CONTROL_03, so only the SDE registers are compared.
         let [sde0, sde3, sde4, _] = special_effect(SpecialEffect::Normal);
         let defaults = [0x5580, 0x5583, 0x5584].map(default_value);
         assert_eq!(
