@@ -1,0 +1,7 @@
+# Seeds for failure cases proptest has generated in the past. It is
+# automatically read and these particular cases re-run before any
+# novel cases are generated.
+#
+# It is recommended to check this file in to source control so that
+# everyone who runs the test benefits from these saved cases.
+cc b1e30cf5b7a1085df2c5100e6814fda13266fca526cc0e2a81e8a9396c466270 # shrinks to start = Config { format: Jpeg, frame_size: Qqvga, jpeg_quality: 0, xclk_hz: 20000000, orientation: Orientation { hmirror: false, vflip: false } }, setters = [PixelFormat(Yuv422)]

@@ -330,14 +330,15 @@ impl Pll {
         }
     }
 
-    /// Returns `true` if every field fits its register field.
-    /// [`Ov3660::set_pll`](crate::Ov3660::set_pll) writes only such settings.
+    /// Returns `true` if every field fits its register field and the pixel clock divider is
+    /// not 0. [`Ov3660::set_pll`](crate::Ov3660::set_pll) writes only such settings.
     #[must_use]
     pub(crate) const fn fits_registers(self) -> bool {
         self.multiplier <= 31
             && self.sys_divider <= 15
             && self.pre_divider <= 3
             && self.seld5 <= 3
+            && self.pclk_divider >= 1
             && self.pclk_divider <= 31
     }
 
@@ -406,7 +407,7 @@ mod tests {
 
     /// Returns any PLL setting that fits its registers.
     fn valid_pll() -> impl Strategy<Value = Pll> {
-        (0..=31_u8, 0..=15_u8, 0..=3_u8, 0..=3_u8, 0..=31_u8).prop_map(
+        (0..=31_u8, 0..=15_u8, 0..=3_u8, 0..=3_u8, 1..=31_u8).prop_map(
             |(multiplier, sys_divider, pre_divider, seld5, pclk_divider)| Pll {
                 multiplier,
                 sys_divider,

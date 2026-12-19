@@ -442,8 +442,8 @@ macro_rules! define_driver {
             ///
             /// # Errors
             ///
-            /// Returns [`Error::InvalidConfig`] if a field is wider than its register field,
-            /// and [`Error::Bus`] if a transfer fails.
+            /// Returns [`Error::InvalidConfig`] if a field is wider than its register field or
+            /// the pixel clock divider is 0, and [`Error::Bus`] if a transfer fails.
             pub $($async)? fn set_pll(&mut self, pll: Pll) -> Result<(), Error<I::Error>> {
                 if !pll.fits_registers() {
                     return Err(Error::InvalidConfig);

@@ -223,17 +223,46 @@ const FORMAT_JPEG: &[(u16, u8)] = &[
     (0x471C, 0x50),
 ];
 
-/// Raw Bayer data.
-const FORMAT_RAW: &[(u16, u8)] = &[(0x4300, 0x00)];
+// The other formats undo the JPEG settings, so that switching away from JPEG leaves the
+// same state as `init`: 0x3002 and 0x3006 at their reset values (the vendor comments name
+// 0x1C and 0xC3), and 0x471C at the value of `DEFAULTS`. The vendor tables do not.
+
+/// Raw Bayer data. The format mux gets the value of [`DEFAULTS`]; the vendor table does not
+/// write it, so after RGB565 it would stay on the RGB path.
+const FORMAT_RAW: &[(u16, u8)] = &[
+    (0x501F, 0x00),
+    (0x4300, 0x00),
+    (0x3002, 0x1C),
+    (0x3006, 0xC3),
+    (0x471C, 0xD0),
+];
 
 /// Luma only.
-const FORMAT_GRAYSCALE: &[(u16, u8)] = &[(0x501F, 0x00), (0x4300, 0x10)];
+const FORMAT_GRAYSCALE: &[(u16, u8)] = &[
+    (0x501F, 0x00),
+    (0x4300, 0x10),
+    (0x3002, 0x1C),
+    (0x3006, 0xC3),
+    (0x471C, 0xD0),
+];
 
 /// YUV 4:2:2, Y U Y V.
-const FORMAT_YUV422: &[(u16, u8)] = &[(0x501F, 0x00), (0x4300, 0x30)];
+const FORMAT_YUV422: &[(u16, u8)] = &[
+    (0x501F, 0x00),
+    (0x4300, 0x30),
+    (0x3002, 0x1C),
+    (0x3006, 0xC3),
+    (0x471C, 0xD0),
+];
 
 /// RGB565, high byte first, red in the top bits.
-const FORMAT_RGB565: &[(u16, u8)] = &[(0x501F, 0x01), (0x4300, 0x61)];
+const FORMAT_RGB565: &[(u16, u8)] = &[
+    (0x501F, 0x01),
+    (0x4300, 0x61),
+    (0x3002, 0x1C),
+    (0x3006, 0xC3),
+    (0x471C, 0xD0),
+];
 
 /// Returns the registers that select `format`.
 pub(crate) const fn format(format: PixelFormat) -> &'static [(u16, u8)] {
