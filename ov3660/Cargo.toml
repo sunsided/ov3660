@@ -6,7 +6,7 @@ keywords = ["embedded-hal-driver", "ov3660", "camera", "sccb", "esp32-cam"]
 readme = "README.md"
 # The tests need the unpublished ov3660-sim crate.
 exclude = ["tests/"]
-version = "0.1.0"
+version = "0.2.0"
 authors.workspace = true
 license.workspace = true
 repository.workspace = true
