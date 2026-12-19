@@ -26,10 +26,6 @@ crate::driver::define_driver!(
     embedded_hal_async::i2c::I2c,
     embedded_hal_async::delay::DelayNs,
     "Async OV3660 driver on an [`embedded_hal_async::i2c::I2c`] bus.",
-    [#[expect(
-        async_fn_in_trait,
-        reason = "the trait is sealed, and the driver futures are Send when the bus is"
-    )]],
     [async],
     [.await]
 );

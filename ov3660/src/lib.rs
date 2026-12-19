@@ -56,7 +56,6 @@
 mod config;
 mod driver;
 mod error;
-mod interface;
 mod settings;
 
 /// Doctests for the code examples in README.md (not part of the API).
@@ -69,10 +68,9 @@ mod readme_doctests {}
 pub mod asynch;
 mod blocking;
 
-pub use blocking::{Interface, Ov3660};
+pub use blocking::Ov3660;
 pub use config::{Config, FrameSize, Orientation, PixelFormat, Pll, Window};
 pub use error::Error;
-pub use interface::I2cInterface;
 pub use ov3660_registers as registers;
 
 /// Time the sensor needs after a software reset, in milliseconds.

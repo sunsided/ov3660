@@ -236,13 +236,8 @@ impl ImageOptions {
             .with_hmirror(both_bits(orientation.hmirror))
             .with_jpeg(jpeg);
         let r4514 = match (binning, orientation.hmirror, orientation.vflip) {
-            (false, false, _) | (true, false, false) | (true, true, true) => {
-                if binning {
-                    0xAA
-                } else {
-                    0x88
-                }
-            }
+            (false, false, _) => 0x88,
+            (true, false, false) | (true, true, true) => 0xAA,
             _ => 0xBB,
         };
         let (r4520, increment) = if binning { (0x0B, 0x31) } else { (0xB0, 0x11) };
@@ -440,5 +435,40 @@ mod tests {
             (0xBB, 0xB0, 0x11),
             "full"
         );
+
+        let r4514 = |binning, hmirror, vflip| {
+            ImageOptions::plan(false, binning, Orientation { hmirror, vflip }).r4514
+        };
+        assert_eq!(r4514(false, false, true), 0x88, "no binning, flipped only");
+        assert_eq!(r4514(true, true, false), 0xBB, "binning, mirrored only");
+        assert_eq!(r4514(true, false, true), 0xBB, "binning, flipped only");
+    }
+
+    #[test]
+    fn pll_follows_the_vendor_choice() {
+        let cases = [
+            (PixelFormat::Raw, FrameSize::Qqvga, Pll::RAW_SMALL),
+            (PixelFormat::Raw, FrameSize::Qvga, Pll::RAW_MEDIUM),
+            (PixelFormat::Rgb565, FrameSize::Hvga, Pll::RAW_MEDIUM),
+            (PixelFormat::Yuv422, FrameSize::Vga, Pll::RAW_LARGE),
+            (PixelFormat::Jpeg, FrameSize::Qxga, Pll::JPEG_SLOW),
+            (PixelFormat::Jpeg, FrameSize::Uxga, Pll::JPEG_20MHZ),
+        ];
+        for (format, size, expected) in cases {
+            assert_eq!(
+                Pll::for_mode(format, size, 20_000_000),
+                expected,
+                "{format:?} at {size:?}"
+            );
+        }
+
+        assert_eq!(
+            Pll::for_mode(PixelFormat::Jpeg, FrameSize::Vga, 16_000_000),
+            Pll::JPEG_SLOW,
+            "JPEG from 16 MHz"
+        );
+        for pll in [Pll::RAW_SMALL, Pll::RAW_MEDIUM, Pll::RAW_LARGE] {
+            assert_eq!(pll.pclk_hz(16_000_000), 8_000_000, "8 MHz PCLK: {pll:?}");
+        }
     }
 }
