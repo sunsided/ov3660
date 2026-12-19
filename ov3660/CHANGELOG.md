@@ -9,35 +9,20 @@ This project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
-- Add exposure, color and detail controls
-- Add property tests for setter order and the pixel clock
-
-### Changed
-
-- Keep the pixel clock property inside the XCLK range
-- Tie the image option harness to its inputs
-- Prove the configuration plans with Kani
-- Mark breaking changelog entries as CONTRIBUTING.md asks
-- Validate the config before init, keep unknown format values, drop the bus trait
-- Move the changelog entries under 0.1.0
-
-### Dependencies
-
-- Bump both crates to 0.2.0
-
-### Fixed
-
-- Correct the control docs to match the code
-
-### Removed
-
-- Drop an exposure case that did not test the range check
+- Exposure controls: `set_ae_level`, `set_manual_exposure`, `set_manual_gain`,
+  `set_gain_ceiling` and `set_night_mode`.
+- Color controls: `set_white_balance_preset`, `set_advanced_awb`, `set_brightness`,
+  `set_contrast`, `set_saturation` and `set_special_effect`.
+- Detail controls: `set_sharpness`, `set_denoise` and `set_correction_blocks`.
+- The types `SpecialEffect`, `WhiteBalancePreset` and `CorrectionBlocks`, and the constant
+  `MAX_GAIN`.
 
 ### Changed
 
 - [**breaking**] `Ov3660` holds the bus directly. `Interface` and `I2cInterface` are gone.
 - [**breaking**] `registers::OutputFormat::Other` carries its value; see the `ov3660-registers`
   changelog.
+- `Error::InvalidConfig` also reports a control value out of range.
 
 ### Fixed
 

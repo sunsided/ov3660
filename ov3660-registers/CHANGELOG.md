@@ -9,17 +9,9 @@ This project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
-- Add the registers of the exposure, color and correction controls
-
-### Changed
-
-- Mark breaking changelog entries as CONTRIBUTING.md asks
-- Validate the config before init, keep unknown format values, drop the bus trait
-- Move the changelog entries under 0.1.0
-
-### Dependencies
-
-- Bump both crates to 0.2.0
+- Registers of the exposure, color and correction controls: `IspControl00`, `AecCtrl00`,
+  `AwbManual`, `AwbCtrl83`, `SdeCtrl8` and `SharpenDenoiseCtrl`, and the `control` module
+  with the addresses of the value registers.
 
 ### Fixed
 
