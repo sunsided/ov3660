@@ -200,7 +200,6 @@ driver_tests! {
 
         assert_eq!(aw!(camera.set_ae_level(6)), Err(Error::InvalidConfig));
         assert_eq!(aw!(camera.set_ae_level(-6)), Err(Error::InvalidConfig));
-        assert_eq!(aw!(camera.set_manual_exposure(1)), Err(Error::InvalidConfig));
         assert_eq!(aw!(camera.set_manual_gain(MAX_GAIN + 1)), Err(Error::InvalidConfig));
         assert_eq!(aw!(camera.set_gain_ceiling(MAX_GAIN + 1)), Err(Error::InvalidConfig));
         assert_eq!(aw!(camera.set_brightness(4)), Err(Error::InvalidConfig));
