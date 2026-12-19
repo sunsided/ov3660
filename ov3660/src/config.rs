@@ -330,6 +330,17 @@ impl Pll {
         }
     }
 
+    /// Returns `true` if every field fits its register field.
+    /// [`Ov3660::set_pll`](crate::Ov3660::set_pll) writes only such settings.
+    #[must_use]
+    pub(crate) const fn fits_registers(self) -> bool {
+        self.multiplier <= 31
+            && self.sys_divider <= 15
+            && self.pre_divider <= 3
+            && self.seld5 <= 3
+            && self.pclk_divider <= 31
+    }
+
     /// Returns the pixel clock in Hz for an `XCLK` of `xclk_hz`.
     #[must_use]
     #[expect(
@@ -383,6 +394,10 @@ impl Default for Config {
         }
     }
 }
+
+/// Kani proof harnesses for the plans in this module; see `task kani`.
+#[cfg(kani)]
+mod proofs;
 
 #[cfg(test)]
 mod tests {

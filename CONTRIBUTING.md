@@ -15,6 +15,7 @@ what a change needs before a merge.
    - [cargo-deny](https://github.com/EmbarkStudios/cargo-deny) and
      [cargo-hack](https://github.com/taiki-e/cargo-hack);
    - [cargo-llvm-cov](https://github.com/taiki-e/cargo-llvm-cov) for coverage;
+   - [Kani](https://model-checking.github.io/kani/) for the proof harnesses (`task kani`);
    - [typos](https://github.com/crate-ci/typos);
    - [mermaid-cli](https://github.com/mermaid-js/mermaid-cli) if you change diagrams. If
      Chromium cannot start its sandbox, set `MMDC_NO_SANDBOX=1`;
@@ -29,6 +30,7 @@ what a change needs before a merge.
 | `task lint` | Runs clippy (pedantic), the separator ban, the README link check, typos, the mermaid check and the workflow lints |
 | `task fmt` | Formats the code |
 | `task doc` | Builds the docs with private items. It treats warnings as errors |
+| `task kani` | Proves the Kani harnesses in `ov3660/src/config/proofs.rs` |
 | `task build:embedded` | Builds the `no_std` crates for Cortex-M0+, Cortex-M4F and RISC-V |
 | `task ci` | Runs all CI steps. Run it before you open a PR |
 | `task clean` | Removes the build output |
