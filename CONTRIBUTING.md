@@ -30,6 +30,7 @@ what a change needs before a merge.
 | `task lint` | Runs clippy (pedantic), the separator ban, the README link check, typos, the mermaid check and the workflow lints |
 | `task fmt` | Formats the code |
 | `task doc` | Builds the docs with private items. It treats warnings as errors |
+| `task test:prop` | Runs the tests with 10,000 proptest cases instead of 256 |
 | `task kani` | Proves the Kani harnesses in `ov3660/src/config/proofs.rs` |
 | `task build:embedded` | Builds the `no_std` crates for Cortex-M0+, Cortex-M4F and RISC-V |
 | `task ci` | Runs all CI steps. Run it before you open a PR |

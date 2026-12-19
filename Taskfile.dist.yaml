@@ -59,6 +59,14 @@ tasks:
     cmds:
       - cargo test --workspace --all-features --doc
 
+  test:prop:
+    desc: Run the tests with a high proptest case count (PROPTEST_CASES, default 10000)
+    env:
+      PROPTEST_CASES: '{{.PROPTEST_CASES | default "10000"}}'
+    cmds:
+      # A nested `task` process inherits env; `task: test` would not.
+      - task test
+
   test:features:
     desc: Run the tests with default and without default features (blocking driver only)
     cmds:

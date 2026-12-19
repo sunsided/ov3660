@@ -23,6 +23,8 @@ ov3660-registers = { version = "0.2.0", path = "ov3660-registers" }
 # Path only: a dev-dependency without a version is dropped on publish, so the unpublished
 # model never has to be on crates.io.
 ov3660-sim = { path = "ov3660-sim" }
+# 1.12 needs Rust 1.88, above the MSRV of 1.85.
+proptest = "1.11.0"
 
 [workspace.lints.rust]
 missing_docs = "warn"
