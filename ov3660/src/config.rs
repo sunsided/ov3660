@@ -424,9 +424,9 @@ mod tests {
         fn pclk_grows_with_xclk_and_stays_below_the_vco(
             pll in valid_pll(),
             xclk in 6_000_000..=27_000_000_u32,
-            step in 0..=1_000_000_u32,
+            step in 0..=21_000_000_u32,
         ) {
-            let faster = xclk.saturating_add(step);
+            let faster = xclk.saturating_add(step).min(27_000_000);
             prop_assert!(pll.pclk_hz(xclk) <= pll.pclk_hz(faster), "monotonic in XCLK");
             prop_assert!(
                 u64::from(pll.pclk_hz(xclk))
